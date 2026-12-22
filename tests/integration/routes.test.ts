@@ -1,0 +1,40 @@
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { startServer } from "./server";
+
+let dir: string;
+let file: string;
+let server: Awaited<ReturnType<typeof startServer>> | undefined;
+
+beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), "simple-pipeline-"));
+  file = join(dir, "data", "test.db");
+  server = await startServer({ DATABASE_URL: `file:${file}` });
+});
+
+afterAll(async () => {
+  await server?.stop();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const get = (path: string) => fetch(`${server!.url}${path}`);
+
+test("/ affiche le titre", async () => {
+  const response = await get("/");
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(/<h1[^>]*>simple_pipeline<\/h1>/);
+});
+
+test("/exemple interroge la base à la requête", async () => {
+  expect(existsSync(file)).toBe(false);
+  const response = await get("/exemple");
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(/SQLite 3\.\d+/);
+  expect(existsSync(file)).toBe(true);
+});
+
+test("une route inconnue renvoie une 404", async () => {
+  expect((await get("/inconnue")).status).toBe(404);
+});
