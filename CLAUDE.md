@@ -9,11 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pnpm dev
 pnpm lint
-pnpm test                # projet Vitest « unit » : src/**/*.test.ts
+pnpm test                # projet Vitest « unit » : __test__/unit
 pnpm build
-pnpm test:integration    # refait le build, puis projet « integration » : tests/integration
+pnpm test:integration    # refait le build, puis projet « integration » : __test__/integration
 
-pnpm test src/data/status.test.ts                                # un seul fichier
+pnpm test __test__/unit/data/status.test.ts                      # un seul fichier
 pnpm test -t "fumée"                                             # un seul test, par son nom
 pnpm exec vitest run --project integration -t "route inconnue"   # sans refaire le build
 ```
@@ -28,7 +28,7 @@ Le sens des dépendances est `src/app` et `src/components` → `src/services` �
 - **Base ouverte à la première requête** (`getDatabase()` dans `src/data/client.ts`), jamais à l'import : le build ne doit pas toucher à la base. Les fonctions de données reçoivent le client en paramètre, avec `getDatabase()` par défaut, pour être testées sur une base temporaire.
 - **`cacheComponents` est actif** : un composant qui lit la base appelle `await connection()` et se place sous un `<Suspense>`. Sinon, la valeur lue est figée au build.
 - **Configuration** : `DATABASE_URL` et `DATABASE_AUTH_TOKEN` (voir `.env.example`). Par défaut, `file:data/pipeline.db`, non versionné.
-- **Tests d'intégration** : `tests/integration/server.ts` lance le vrai `next start` sur un port libre, avec une base temporaire. Ils testent le dernier build, pas le code source.
+- **Tests d'intégration** : `__test__/integration/server.ts` lance le vrai `next start` sur un port libre, avec une base temporaire. Ils testent le dernier build, pas le code source.
 
 ## shadcn
 
