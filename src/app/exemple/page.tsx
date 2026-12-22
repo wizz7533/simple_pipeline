@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
+import { buttonVariants } from "@/components/ui/button";
 import { getStatus } from "@/services/status";
 
 export default function ExemplePage() {
@@ -9,6 +11,9 @@ export default function ExemplePage() {
       <Suspense fallback={<p>Chargement…</p>}>
         <DatabaseStatus />
       </Suspense>
+      <Link href="/" className={buttonVariants()}>
+        Retour à l&apos;accueil
+      </Link>
     </main>
   );
 }

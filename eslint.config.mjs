@@ -19,7 +19,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/app/**/*.{ts,tsx}"],
+    files: ["src/{app,components}/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
