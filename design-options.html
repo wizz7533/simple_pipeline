@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline : trois design systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Sans+3:wght@400;600&family=Zilla+Slab:wght@600;700&display=swap">
+<style>
+/* Variables : mêmes noms que le thème shadcn (globals.css), plus --due pour les relances. */
+.carnet {
+  --background: light-dark(#EDF1F5, #131B2A);
+  --foreground: light-dark(#1A2740, #E6ECF5);
+  --card: light-dark(#FFFFFF, #1B2538);
+  --primary: light-dark(#2346A0, #9DB7F5);
+  --primary-foreground: light-dark(#FFFFFF, #12203F);
+  --secondary: light-dark(#DCE4EE, #2A3750);
+  --secondary-foreground: light-dark(#1A2740, #E6ECF5);
+  --muted: light-dark(#E3E9F0, #222E44);
+  --muted-foreground: light-dark(#52617A, #A3B1C8);
+  --accent: light-dark(#D9E3F5, #2C3C5C);
+  --destructive: light-dark(#B3283A, #F28B96);
+  --border: light-dark(#C3CEDB, #33425D);
+  --input: light-dark(#7C8BA1, #6B7C9A);
+  --due: light-dark(#B3283A, #F28B96);
+  --ring: var(--primary);
+  --radius: 3px;
+  --h: 38px;
+  --head: "Zilla Slab", Georgia, serif;
+  --body: "Source Sans 3", system-ui, sans-serif;
+  --data: "Source Sans 3", system-ui, sans-serif;
+}
+.regie {
+  --background: light-dark(#F4F6F5, #0F1614);
+  --foreground: light-dark(#17211E, #E3EAE7);
+  --card: light-dark(#FFFFFF, #17201D);
+  --primary: light-dark(#0E5E4B, #6CCFB1);
+  --primary-foreground: light-dark(#FFFFFF, #06231B);
+  --secondary: light-dark(#E1E8E5, #26322E);
+  --secondary-foreground: light-dark(#17211E, #E3EAE7);
+  --muted: light-dark(#EAEFED, #1E2926);
+  --muted-foreground: light-dark(#55635E, #9DADA7);
+  --accent: light-dark(#DCEBE5, #203B33);
+  --destructive: light-dark(#B42318, #FF9A8F);
+  --border: light-dark(#CDD6D2, #2D3A36);
+  --input: light-dark(#7A8983, #6A7B75);
+  --due: light-dark(#8A5200, #F0B55A);
+  --ring: var(--primary);
+  --radius: 5px;
+  --h: 34px;
+  --head: "IBM Plex Sans", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --data: "IBM Plex Mono", ui-monospace, monospace;
+}
+.elan {
+  --background: light-dark(#FBF7FA, #1D1019);
+  --foreground: light-dark(#2B1424, #F7EAF2);
+  --card: light-dark(#FFFFFF, #2A1824);
+  --primary: light-dark(#7A1F57, #F3A6D0);
+  --primary-foreground: light-dark(#FFFFFF, #3D0A29);
+  --secondary: light-dark(#F7D98B, #5A4413);
+  --secondary-foreground: light-dark(#3A2600, #FFE7A8);
+  --muted: light-dark(#F3EAF0, #35202E);
+  --muted-foreground: light-dark(#6F5667, #C7AEBD);
+  --accent: light-dark(#F6E1EE, #4A2439);
+  --destructive: light-dark(#B3261E, #FFA198);
+  --border: light-dark(#E5D5DF, #4A3142);
+  --input: light-dark(#98808F, #917586);
+  --due: light-dark(#7A4B00, #F7C95C);
+  --ring: var(--primary);
+  --radius: 14px;
+  --h: 44px;
+  --head: "Bricolage Grotesque", system-ui, sans-serif;
+  --body: "Figtree", system-ui, sans-serif;
+  --data: "Figtree", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: light; background: light-dark(#fff, #000); color: light-dark(#111, #eee); font: 16px/1.5 system-ui, sans-serif; }
+html:has(#sombre:checked) { color-scheme: dark; }
+.on-dark, html:has(#sombre:checked) .on-light { display: none; }
+html:has(#sombre:checked) .on-dark { display: inline; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between; padding: 20px 28px; }
+.top h1 { font-size: 20px; font-weight: 600; }
+.top fieldset { border: 0; padding: 0; display: flex; gap: 18px; }
+.top label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+.systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); }
+.system { display: grid; grid-row: span 6; grid-template-rows: subgrid; align-content: start; background: var(--background); color: var(--foreground); font-family: var(--body); padding: 0 28px 36px; }
+.system > * { padding: 26px 0; min-width: 0; }
+.system > .block { border-top: 1px solid var(--border); }
+.system h2 { font: 700 34px/1.1 var(--head); margin-bottom: 10px; }
+.letter { color: var(--primary); }
+.system h3 { font: 600 15px/1.3 var(--body); color: var(--muted-foreground); margin-bottom: 14px; }
+.note { font-size: 14px; color: var(--muted-foreground); margin-top: 10px; }
+.data { font-family: var(--data); font-variant-numeric: tabular-nums; }
+
+.swatches { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; font-size: 14px; line-height: 1.25; }
+.swatches li { display: flex; gap: 10px; align-items: center; }
+.swatches code { display: block; font: 12px/1.4 ui-monospace, monospace; color: var(--muted-foreground); }
+.chip { flex: none; width: 38px; height: 38px; border-radius: var(--radius); border: 1px solid var(--border); }
+.t-title { font: 700 28px/1.15 var(--head); margin-bottom: 6px; }
+.t-sub { font: 600 18px/1.3 var(--head); margin-bottom: 10px; }
+.t-sub + p { margin-bottom: 8px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { height: var(--h); padding: 0 14px; border: 1px solid transparent; border-radius: var(--radius); font: 600 15px/1 var(--body); cursor: pointer; background: none; color: inherit; white-space: nowrap; }
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent); outline-offset: 1px; }
+.system input:focus-visible, .system select:focus-visible { border-color: var(--ring); }
+.primary { background: var(--primary); color: var(--primary-foreground); }
+.primary:hover { background: color-mix(in srgb, var(--primary) 88%, var(--foreground)); }
+.secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.secondary:hover { background: color-mix(in srgb, var(--secondary) 92%, var(--foreground)); }
+.outline { border-color: var(--input); background: var(--card); }
+.outline:hover, .ghost:hover { background: var(--accent); }
+.danger { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 10%, transparent); }
+.danger:hover { background: color-mix(in srgb, var(--destructive) 18%, transparent); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.fields { display: grid; gap: 14px; align-content: start; }
+.fields h3 { margin-bottom: 0; }
+.fields label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+.system input, .system select { width: 100%; height: var(--h); padding: 0 11px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--card); color: inherit; font: 16px var(--body); }
+.system input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.system input[aria-invalid] { border-color: var(--destructive); }
+.error { color: var(--destructive); font-size: 14px; margin-top: 5px; }
+
+.contact { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.contact + .contact { margin-top: 18px; }
+.contact h4 { font: 700 20px/1.2 var(--head); }
+.company, .contact dt { color: var(--muted-foreground); }
+.contact dl { font-size: 15px; }
+.contact dd { margin: 0; overflow-wrap: anywhere; }
+.due { color: var(--due); font-weight: 600; }
+
+/* A : fiche bristol, onglet d'étape, marge rouge et lignes */
+.carnet .contact { margin-top: 34px; padding: 14px 16px 16px 44px; }
+.carnet .contact + .contact { margin-top: 48px; }
+.carnet .contact::before { content: ""; position: absolute; inset: 0 auto 0 30px; width: 2px; background: var(--destructive); }
+.carnet .stage { position: absolute; right: 14px; bottom: 100%; background: var(--card); border: 1px solid var(--border); border-bottom: 0; border-radius: 3px 3px 0 0; padding: 2px 12px; font-size: 14px; font-weight: 600; }
+.carnet .track { display: none; }
+.carnet dl { margin: 10px 0 14px; }
+.carnet dl div { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.carnet dt { flex: none; width: 82px; }
+
+/* B : compact, piste d'étapes segmentée, données alignées */
+.regie .contact { padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.regie .contact + .contact { margin-top: 10px; }
+.regie h4 { font-size: 16px; font-weight: 600; grid-column: 1; grid-row: 1; }
+.regie .stage { grid-column: 2; grid-row: 1; font-size: 14px; font-weight: 500; }
+.regie .company { grid-column: 1 / -1; font-size: 14px; }
+.regie .track { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 9px 0; }
+.regie .track i { height: 4px; background: var(--secondary); }
+.regie .track .on { background: var(--primary); }
+.regie dl { grid-column: 1 / -1; font-size: 14px; margin-bottom: 11px; }
+.regie dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.regie .row { grid-column: 1 / -1; }
+.regie .btn { font-size: 14px; font-weight: 500; padding: 0 12px; }
+.regie .t-title { font-weight: 600; font-size: 24px; letter-spacing: -.01em; }
+
+/* C : large, étape en pastille safran, avancement par points */
+.elan .contact { padding: 20px; border-radius: 20px; }
+.elan .btn { border-radius: 999px; padding: 0 19px; }
+.elan .stage span { display: inline-block; background: var(--secondary); color: var(--secondary-foreground); border-radius: 999px; padding: 3px 12px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.elan h4 { font-size: 24px; }
+.elan .track { position: absolute; top: 28px; right: 20px; display: flex; gap: 5px; }
+.elan .track i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--primary); }
+.elan .track .on { background: var(--primary); }
+.elan dl { margin: 12px 0 16px; }
+.elan dl div { padding: 3px 0; display: flex; gap: 10px; }
+.elan dt { flex: none; width: 82px; }
+.elan .t-title { font-size: 31px; }
+
+@media (max-width: 1000px) {
+  .systems { display: block; }
+  .system { display: block; padding: 0 20px 32px; }
+}
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Pipeline : trois design systems</h1>
+    <fieldset>
+      <label><input type="radio" name="mode" id="clair" checked> Clair</label>
+      <label><input type="radio" name="mode" id="sombre"> Sombre</label>
+    </fieldset>
+  </div>
+  <main class="systems">
+    <section class="system carnet" aria-labelledby="carnet-t">
+      <header>
+        <h2 id="carnet-t"><span class="letter">A</span> Carnet</h2>
+        <p>La fiche bristol du carnet d'adresses : encre bleue, lignes et marge rouge.</p>
+        <p class="note"><b>Pour :</b> On lit une personne à la fois, idéal pour préparer un appel.<br><b>Contre :</b> Moins de contacts visibles à l'écran.</p>
+      </header>
+      <div class="block">
+        <h3>Couleurs</h3>
+        <ul class="swatches">
+          <li><span class="chip" style="background:var(--background)"></span><span>Fond<code><span class="on-light">#EDF1F5</span><span class="on-dark">#131B2A</span></code></span></li>
+          <li><span class="chip" style="background:var(--foreground)"></span><span>Texte<code><span class="on-light">#1A2740</span><span class="on-dark">#E6ECF5</span></code></span></li>
+          <li><span class="chip" style="background:var(--card)"></span><span>Carte<code><span class="on-light">#FFFFFF</span><span class="on-dark">#1B2538</span></code></span></li>
+          <li><span class="chip" style="background:var(--primary)"></span><span>Principale<code><span class="on-light">#2346A0</span><span class="on-dark">#9DB7F5</span></code></span></li>
+          <li><span class="chip" style="background:var(--secondary)"></span><span>Secondaire<code><span class="on-light">#DCE4EE</span><span class="on-dark">#2A3750</span></code></span></li>
+          <li><span class="chip" style="background:var(--muted)"></span><span>Discret<code><span class="on-light">#E3E9F0</span><span class="on-dark">#222E44</span></code></span></li>
+          <li><span class="chip" style="background:var(--accent)"></span><span>Survol<code><span class="on-light">#D9E3F5</span><span class="on-dark">#2C3C5C</span></code></span></li>
+          <li><span class="chip" style="background:var(--destructive)"></span><span>Danger<code><span class="on-light">#B3283A</span><span class="on-dark">#F28B96</span></code></span></li>
+          <li><span class="chip" style="background:var(--border)"></span><span>Filet<code><span class="on-light">#C3CEDB</span><span class="on-dark">#33425D</span></code></span></li>
+          <li><span class="chip" style="background:var(--due)"></span><span>À relancer<code><span class="on-light">#B3283A</span><span class="on-dark">#F28B96</span></code></span></li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Typographie</h3>
+        <p class="t-title">Qui relancer aujourd'hui</p>
+        <p class="t-sub">Trois contacts attendent ta réponse</p>
+        <p>Rappeler après la démonstration, puis envoyer la proposition avant vendredi.</p>
+        <p class="data">01 99 00 12 34 · 28/12/2026</p>
+        <p class="note">Titres : Zilla Slab. Texte : Source Sans 3.</p>
+      </div>
+      <div class="block">
+        <h3>Boutons</h3>
+        <div class="row">
+          <button class="btn primary">Ajouter</button><button class="btn secondary">Modifier</button><button class="btn outline">Exporter</button><button class="btn ghost">Annuler</button><button class="btn danger">Supprimer</button><button class="btn primary" disabled>Indisponible</button>
+        </div>
+      </div>
+      <div class="block fields">
+        <h3>Champs</h3>
+        <div><label for="carnet-nom">Nom</label><input id="carnet-nom" value="Camille Exemple" autocomplete="off"></div>
+        <div><label for="carnet-ent">Entreprise</label><input id="carnet-ent" placeholder="Atelier Modèle" autocomplete="off"></div>
+        <div><label for="carnet-mail">Email</label><input id="carnet-mail" value="camille@" aria-invalid="true" aria-describedby="carnet-err" autocomplete="off"><p class="error" id="carnet-err">L'email n'est pas valide.</p></div>
+        <div><label for="carnet-et">Étape</label><select id="carnet-et"><option>À contacter</option><option>Contacté</option><option>Rendez-vous</option><option>Proposition</option><option>Gagné</option></select></div>
+      </div>
+      <div class="block">
+        <h3>Carte de contact</h3>
+        <article class="contact">
+          <p class="stage"><span>Rendez-vous</span></p>
+          <h4>Camille Exemple</h4>
+          <p class="company">Atelier Modèle</p>
+          <div class="track" role="img" aria-label="Étape 3 sur 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>camille@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 12 34</dd></div>
+            <div><dt>Relance</dt><dd class="data due">Aujourd'hui</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+        <article class="contact">
+          <p class="stage"><span>Contacté</span></p>
+          <h4>Sacha Specimen</h4>
+          <p class="company">Studio Fictif</p>
+          <div class="track" role="img" aria-label="Étape 2 sur 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>sacha@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 56 78</dd></div>
+            <div><dt>Relance</dt><dd class="data">Lundi 28 décembre</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+      </div>
+    </section>
+    <section class="system regie" aria-labelledby="regie-t">
+      <header>
+        <h2 id="regie-t"><span class="letter">B</span> Régie</h2>
+        <p>Un poste de contrôle : dense, aligné, les dates et numéros en chasse fixe.</p>
+        <p class="note"><b>Pour :</b> Beaucoup de contacts d'un coup d'œil, les retards ressortent.<br><b>Contre :</b> Plus austère, moins chaleureux.</p>
+      </header>
+      <div class="block">
+        <h3>Couleurs</h3>
+        <ul class="swatches">
+          <li><span class="chip" style="background:var(--background)"></span><span>Fond<code><span class="on-light">#F4F6F5</span><span class="on-dark">#0F1614</span></code></span></li>
+          <li><span class="chip" style="background:var(--foreground)"></span><span>Texte<code><span class="on-light">#17211E</span><span class="on-dark">#E3EAE7</span></code></span></li>
+          <li><span class="chip" style="background:var(--card)"></span><span>Carte<code><span class="on-light">#FFFFFF</span><span class="on-dark">#17201D</span></code></span></li>
+          <li><span class="chip" style="background:var(--primary)"></span><span>Principale<code><span class="on-light">#0E5E4B</span><span class="on-dark">#6CCFB1</span></code></span></li>
+          <li><span class="chip" style="background:var(--secondary)"></span><span>Secondaire<code><span class="on-light">#E1E8E5</span><span class="on-dark">#26322E</span></code></span></li>
+          <li><span class="chip" style="background:var(--muted)"></span><span>Discret<code><span class="on-light">#EAEFED</span><span class="on-dark">#1E2926</span></code></span></li>
+          <li><span class="chip" style="background:var(--accent)"></span><span>Survol<code><span class="on-light">#DCEBE5</span><span class="on-dark">#203B33</span></code></span></li>
+          <li><span class="chip" style="background:var(--destructive)"></span><span>Danger<code><span class="on-light">#B42318</span><span class="on-dark">#FF9A8F</span></code></span></li>
+          <li><span class="chip" style="background:var(--border)"></span><span>Filet<code><span class="on-light">#CDD6D2</span><span class="on-dark">#2D3A36</span></code></span></li>
+          <li><span class="chip" style="background:var(--due)"></span><span>À relancer<code><span class="on-light">#8A5200</span><span class="on-dark">#F0B55A</span></code></span></li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Typographie</h3>
+        <p class="t-title">Qui relancer aujourd'hui</p>
+        <p class="t-sub">Trois contacts attendent ta réponse</p>
+        <p>Rappeler après la démonstration, puis envoyer la proposition avant vendredi.</p>
+        <p class="data">01 99 00 12 34 · 28/12/2026</p>
+        <p class="note">Titres : IBM Plex Sans. Texte : IBM Plex Sans. Données : IBM Plex Mono.</p>
+      </div>
+      <div class="block">
+        <h3>Boutons</h3>
+        <div class="row">
+          <button class="btn primary">Ajouter</button><button class="btn secondary">Modifier</button><button class="btn outline">Exporter</button><button class="btn ghost">Annuler</button><button class="btn danger">Supprimer</button><button class="btn primary" disabled>Indisponible</button>
+        </div>
+      </div>
+      <div class="block fields">
+        <h3>Champs</h3>
+        <div><label for="regie-nom">Nom</label><input id="regie-nom" value="Camille Exemple" autocomplete="off"></div>
+        <div><label for="regie-ent">Entreprise</label><input id="regie-ent" placeholder="Atelier Modèle" autocomplete="off"></div>
+        <div><label for="regie-mail">Email</label><input id="regie-mail" value="camille@" aria-invalid="true" aria-describedby="regie-err" autocomplete="off"><p class="error" id="regie-err">L'email n'est pas valide.</p></div>
+        <div><label for="regie-et">Étape</label><select id="regie-et"><option>À contacter</option><option>Contacté</option><option>Rendez-vous</option><option>Proposition</option><option>Gagné</option></select></div>
+      </div>
+      <div class="block">
+        <h3>Carte de contact</h3>
+        <article class="contact">
+          <p class="stage"><span>Rendez-vous</span></p>
+          <h4>Camille Exemple</h4>
+          <p class="company">Atelier Modèle</p>
+          <div class="track" role="img" aria-label="Étape 3 sur 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>camille@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 12 34</dd></div>
+            <div><dt>Relance</dt><dd class="data due">Aujourd'hui</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+        <article class="contact">
+          <p class="stage"><span>Contacté</span></p>
+          <h4>Sacha Specimen</h4>
+          <p class="company">Studio Fictif</p>
+          <div class="track" role="img" aria-label="Étape 2 sur 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>sacha@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 56 78</dd></div>
+            <div><dt>Relance</dt><dd class="data">Lundi 28 décembre</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+      </div>
+    </section>
+    <section class="system elan" aria-labelledby="elan-t">
+      <header>
+        <h2 id="elan-t"><span class="letter">C</span> Élan</h2>
+        <p>De l'énergie pour décrocher le téléphone : prune, safran, formes rondes.</p>
+        <p class="note"><b>Pour :</b> Grandes cibles, confortable au doigt sur mobile.<br><b>Contre :</b> Prend plus de place, le plus marqué des trois.</p>
+      </header>
+      <div class="block">
+        <h3>Couleurs</h3>
+        <ul class="swatches">
+          <li><span class="chip" style="background:var(--background)"></span><span>Fond<code><span class="on-light">#FBF7FA</span><span class="on-dark">#1D1019</span></code></span></li>
+          <li><span class="chip" style="background:var(--foreground)"></span><span>Texte<code><span class="on-light">#2B1424</span><span class="on-dark">#F7EAF2</span></code></span></li>
+          <li><span class="chip" style="background:var(--card)"></span><span>Carte<code><span class="on-light">#FFFFFF</span><span class="on-dark">#2A1824</span></code></span></li>
+          <li><span class="chip" style="background:var(--primary)"></span><span>Principale<code><span class="on-light">#7A1F57</span><span class="on-dark">#F3A6D0</span></code></span></li>
+          <li><span class="chip" style="background:var(--secondary)"></span><span>Secondaire<code><span class="on-light">#F7D98B</span><span class="on-dark">#5A4413</span></code></span></li>
+          <li><span class="chip" style="background:var(--muted)"></span><span>Discret<code><span class="on-light">#F3EAF0</span><span class="on-dark">#35202E</span></code></span></li>
+          <li><span class="chip" style="background:var(--accent)"></span><span>Survol<code><span class="on-light">#F6E1EE</span><span class="on-dark">#4A2439</span></code></span></li>
+          <li><span class="chip" style="background:var(--destructive)"></span><span>Danger<code><span class="on-light">#B3261E</span><span class="on-dark">#FFA198</span></code></span></li>
+          <li><span class="chip" style="background:var(--border)"></span><span>Filet<code><span class="on-light">#E5D5DF</span><span class="on-dark">#4A3142</span></code></span></li>
+          <li><span class="chip" style="background:var(--due)"></span><span>À relancer<code><span class="on-light">#7A4B00</span><span class="on-dark">#F7C95C</span></code></span></li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Typographie</h3>
+        <p class="t-title">Qui relancer aujourd'hui</p>
+        <p class="t-sub">Trois contacts attendent ta réponse</p>
+        <p>Rappeler après la démonstration, puis envoyer la proposition avant vendredi.</p>
+        <p class="data">01 99 00 12 34 · 28/12/2026</p>
+        <p class="note">Titres : Bricolage Grotesque. Texte : Figtree.</p>
+      </div>
+      <div class="block">
+        <h3>Boutons</h3>
+        <div class="row">
+          <button class="btn primary">Ajouter</button><button class="btn secondary">Modifier</button><button class="btn outline">Exporter</button><button class="btn ghost">Annuler</button><button class="btn danger">Supprimer</button><button class="btn primary" disabled>Indisponible</button>
+        </div>
+      </div>
+      <div class="block fields">
+        <h3>Champs</h3>
+        <div><label for="elan-nom">Nom</label><input id="elan-nom" value="Camille Exemple" autocomplete="off"></div>
+        <div><label for="elan-ent">Entreprise</label><input id="elan-ent" placeholder="Atelier Modèle" autocomplete="off"></div>
+        <div><label for="elan-mail">Email</label><input id="elan-mail" value="camille@" aria-invalid="true" aria-describedby="elan-err" autocomplete="off"><p class="error" id="elan-err">L'email n'est pas valide.</p></div>
+        <div><label for="elan-et">Étape</label><select id="elan-et"><option>À contacter</option><option>Contacté</option><option>Rendez-vous</option><option>Proposition</option><option>Gagné</option></select></div>
+      </div>
+      <div class="block">
+        <h3>Carte de contact</h3>
+        <article class="contact">
+          <p class="stage"><span>Rendez-vous</span></p>
+          <h4>Camille Exemple</h4>
+          <p class="company">Atelier Modèle</p>
+          <div class="track" role="img" aria-label="Étape 3 sur 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>camille@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 12 34</dd></div>
+            <div><dt>Relance</dt><dd class="data due">Aujourd'hui</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+        <article class="contact">
+          <p class="stage"><span>Contacté</span></p>
+          <h4>Sacha Specimen</h4>
+          <p class="company">Studio Fictif</p>
+          <div class="track" role="img" aria-label="Étape 2 sur 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Email</dt><dd>sacha@example.com</dd></div>
+            <div><dt>Téléphone</dt><dd class="data">01 99 00 56 78</dd></div>
+            <div><dt>Relance</dt><dd class="data">Lundi 28 décembre</dd></div>
+          </dl>
+          <div class="row"><button class="btn primary">Noter un appel</button><button class="btn outline">Étape suivante</button></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
