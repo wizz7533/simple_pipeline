@@ -1,0 +1,40 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Commandes
+
+```bash
+pnpm dev
+pnpm lint
+pnpm test                # projet Vitest « unit » : src/**/*.test.ts
+pnpm build
+pnpm test:integration    # refait le build, puis projet « integration » : tests/integration
+
+pnpm test src/data/status.test.ts                                # un seul fichier
+pnpm test -t "fumée"                                             # un seul test, par son nom
+pnpm exec vitest run --project integration -t "route inconnue"   # sans refaire le build
+```
+
+`pnpm lint`, `pnpm test` et `pnpm build` doivent passer avant chaque commit.
+
+## Architecture
+
+Le sens des dépendances est `src/app` et `src/components` → `src/services` → `src/data`. `eslint.config.mjs` le fait respecter : le client de base n'est importable que dans `src/data`, et la présentation ne peut pas importer `src/data`. `/exemple` traverse les trois couches et sert de modèle.
+
+- **SQL natif, sans ORM** (décision du projet), via `@libsql/client`, qui parle aussi bien à un fichier SQLite qu'à Turso. La migration vers une base managée ne doit toucher que `src/data`.
+- **Base ouverte à la première requête** (`getDatabase()` dans `src/data/client.ts`), jamais à l'import : le build ne doit pas toucher à la base. Les fonctions de données reçoivent le client en paramètre, avec `getDatabase()` par défaut, pour être testées sur une base temporaire.
+- **`cacheComponents` est actif** : un composant qui lit la base appelle `await connection()` et se place sous un `<Suspense>`. Sinon, la valeur lue est figée au build.
+- **Configuration** : `DATABASE_URL` et `DATABASE_AUTH_TOKEN` (voir `.env.example`). Par défaut, `file:data/pipeline.db`, non versionné.
+- **Tests d'intégration** : `tests/integration/server.ts` lance le vrai `next start` sur un port libre, avec une base temporaire. Ils testent le dernier build, pas le code source.
+
+## shadcn
+
+- Ajouter un composant : `pnpm dlx shadcn@latest add <nom>`. Style `base-nova`, fondé sur Base UI et non Radix.
+- Ne pas relancer `shadcn init` : il écrase dans `globals.css` la police Geist et le mode sombre, qui suit ici `prefers-color-scheme` et non une classe `.dark`.
+
+## Git
+
+`main` est protégée : passer par une PR de `dev`, fusionnée avec un merge commit (pas de squash, `dev` est permanente).
