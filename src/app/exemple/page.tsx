@@ -1,0 +1,21 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getStatus } from "@/services/status";
+
+export default function ExemplePage() {
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center gap-4">
+      <h1 className="text-3xl font-semibold">Page d&apos;exemple</h1>
+      <Suspense fallback={<p>Chargement…</p>}>
+        <DatabaseStatus />
+      </Suspense>
+    </main>
+  );
+}
+
+async function DatabaseStatus() {
+  // Sans cela, la valeur serait figée au moment du build.
+  await connection();
+  const { sqliteVersion } = await getStatus();
+  return <p>{`SQLite ${sqliteVersion}`}</p>;
+}

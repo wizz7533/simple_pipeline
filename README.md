@@ -11,14 +11,27 @@ pnpm install
 pnpm dev
 ```
 
-L'app est servie sur http://localhost:3000.
+L'app est servie sur http://localhost:3000. La page `/exemple` teste les routes et l'accès à la base.
+
+La base SQLite est créée dans `data/pipeline.db` (non versionné) à la première requête.
+Pour changer de base, copier `.env.example` vers `.env.local`.
 
 ## Vérifier
 
 ```bash
 pnpm lint
+pnpm test
 pnpm build
+pnpm test:integration
 ```
+
+`pnpm test:integration` refait le build, puis teste les routes sur le vrai serveur avec une base temporaire.
+
+## Architecture
+
+- `src/app` : présentation.
+- `src/services` : règles métier.
+- `src/data` : seule couche qui parle à la base, en SQL natif. ESLint bloque les imports qui contournent cette règle.
 
 ## Règles
 
