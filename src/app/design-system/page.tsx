@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ContactCard } from "@/components/contact-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +39,7 @@ const colors = [
   { name: "Danger", token: "destructive", className: "bg-destructive" },
   { name: "Filet", token: "border", className: "bg-border" },
   { name: "À relancer", token: "due", className: "bg-due" },
+  { name: "Voile", token: "overlay", className: "bg-overlay" },
 ];
 
 // Données fictives, pour l'illustration.
@@ -150,8 +162,31 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
           </div>
         </Block>
 
+        <Block title="Confirmation">
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="destructive" />}>
+              Supprimer le contact
+            </AlertDialogTrigger>
+            <AlertDialogContent className={mode}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Supprimer Camille Exemple ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Cette suppression est définitive.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" disabled>
+                  Supprimer
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </Block>
+
         <Block title="Carte de contact">
           <div className="flex flex-col gap-2.5">
+            <ContactCard name="Alix Fictif" company="Contact sans étape" />
             <ContactCard
               name="Camille Exemple"
               company="Atelier Modèle"

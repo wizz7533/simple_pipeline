@@ -36,6 +36,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-due: var(--due);
+  --color-overlay: var(--overlay);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -78,6 +79,7 @@
   --card: light-dark(#ffffff, #17201d);
   --card-foreground: light-dark(#17211e, #e3eae7);
   --popover: light-dark(#ffffff, #17201d);
+  --overlay: light-dark(#17211e33, #00000080);
   --popover-foreground: light-dark(#17211e, #e3eae7);
   --primary: light-dark(#0e5e4b, #6ccfb1);
   --primary-foreground: light-dark(#ffffff, #06231b);

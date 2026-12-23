@@ -1,0 +1,41 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { getDatabase } from "@/data/client";
+import { addContact } from "@/services/contacts";
+import { startServer } from "./server";
+
+let dir: string;
+let server: Awaited<ReturnType<typeof startServer>> | undefined;
+
+beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), "simple-pipeline-"));
+  vi.stubEnv("DATABASE_URL", `file:${join(dir, "test.db")}`);
+  server = await startServer({ DATABASE_URL: process.env.DATABASE_URL! });
+});
+
+afterAll(async () => {
+  await server?.stop();
+  getDatabase().close();
+  vi.unstubAllEnvs();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const home = async () => (await fetch(server!.url)).text();
+
+test("l'accueil invite à ajouter un premier contact", async () => {
+  expect(await home()).toContain("Ajoute ton premier contact");
+});
+
+test("un contact s'affiche et reste après un redémarrage", async () => {
+  await addContact({ name: "Camille Exemple", company: "Atelier Modèle" });
+  expect(await home()).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
+
+  await server!.stop();
+  server = await startServer({ DATABASE_URL: process.env.DATABASE_URL! });
+
+  const html = await home();
+  expect(html).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
+  expect(html).not.toContain("Ajoute ton premier contact");
+});
