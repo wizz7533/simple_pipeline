@@ -58,6 +58,23 @@ test("les valeurs sont liées, pas interprétées comme du SQL", async () => {
   ]);
 });
 
+test("la liste va du plus récent au plus ancien", async () => {
+  for (const name of ["Zoé", "Alix", "Morgan"]) {
+    await insertContact({ name, company: null, stage: "to_contact" }, database);
+  }
+  const names = (await listContacts(database)).map(({ name }) => name);
+  expect(names).toEqual(["Morgan", "Alix", "Zoé"]);
+});
+
+test("supprimer un contact ne touche pas aux autres", async () => {
+  for (const name of ["Zoé", "Alix", "Morgan"]) {
+    await insertContact({ name, company: null, stage: "to_contact" }, database);
+  }
+  await deleteContact(2, database);
+  const names = (await listContacts(database)).map(({ name }) => name);
+  expect(names).toEqual(["Morgan", "Zoé"]);
+});
+
 test("un identifiant supprimé n'est pas réattribué", async () => {
   await insertContact(
     { name: "Camille", company: null, stage: "to_contact" },
