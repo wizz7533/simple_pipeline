@@ -31,7 +31,13 @@ test("un contact avec un nom et une entreprise est enregistré", async () => {
     await service.addContact({ name: "Camille", company: "Atelier Modèle" }),
   ).toEqual({ ok: true });
   expect(await service.getContacts()).toEqual([
-    { id: expect.any(Number), name: "Camille", company: "Atelier Modèle" },
+    {
+      id: expect.any(Number),
+      name: "Camille",
+      company: "Atelier Modèle",
+      email: null,
+      phone: null,
+    },
   ]);
 });
 
@@ -84,5 +90,117 @@ test("supprimer un contact déjà supprimé ne change rien", async () => {
   const [{ id }] = await service.getContacts();
   await service.removeContact(id);
   await service.removeContact(id);
+  expect(await service.getContacts()).toEqual([]);
+});
+
+const fiche = {
+  name: "Camille",
+  company: "Atelier",
+  email: "camille@example.com",
+  phone: "01 99 00 12 34",
+};
+
+async function addCamille(): Promise<number> {
+  await service.addContact({ name: "Camille", company: "Atelier" });
+  return (await service.getContacts())[0].id;
+}
+
+test("un contact se retrouve par son identifiant", async () => {
+  const id = await addCamille();
+  expect(await service.getContact(String(id))).toMatchObject({
+    id,
+    name: "Camille",
+  });
+});
+
+test.each(["999", "0", "-1", "1.5", "abc", "", "1 or 1=1", "9".repeat(30)])(
+  "l'identifiant %j ne correspond à aucun contact",
+  async (id) => {
+    await addCamille();
+    expect(await service.getContact(id)).toBeNull();
+  },
+);
+
+test("la fiche complétée est enregistrée, sans espaces superflus", async () => {
+  const id = await addCamille();
+  expect(
+    await service.updateContact(id, {
+      name: " Camille Exemple ",
+      company: " Studio ",
+      email: " camille@example.com ",
+      phone: " 01 99 00 12 34 ",
+    }),
+  ).toEqual({ ok: true });
+  expect(await service.getContact(String(id))).toEqual({
+    id,
+    name: "Camille Exemple",
+    company: "Studio",
+    email: "camille@example.com",
+    phone: "01 99 00 12 34",
+  });
+});
+
+test("un champ facultatif vidé est enregistré comme absent", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, fiche);
+  expect(
+    await service.updateContact(id, {
+      name: "Camille",
+      company: "",
+      email: " ",
+      phone: "",
+    }),
+  ).toEqual({ ok: true });
+  expect(await service.getContact(String(id))).toMatchObject({
+    company: null,
+    email: null,
+    phone: null,
+  });
+});
+
+test.each(["camille", "camille@", "@example.com", "camille@example", "a b@example.com", "a@b@example.com"])(
+  "l'email %j est refusé et l'ancienne fiche est conservée",
+  async (email) => {
+    const id = await addCamille();
+    await service.updateContact(id, fiche);
+    expect(
+      await service.updateContact(id, { ...fiche, name: "Autre", email }),
+    ).toEqual({ ok: false, errors: { email: "L'email n'est pas valide." } });
+    expect(await service.getContact(String(id))).toEqual({ id, ...fiche });
+  },
+);
+
+test("un nom vide et un email mal formé sont signalés ensemble", async () => {
+  const id = await addCamille();
+  expect(
+    await service.updateContact(id, { ...fiche, name: " ", email: "camille@" }),
+  ).toEqual({
+    ok: false,
+    errors: {
+      name: "Le nom est obligatoire.",
+      email: "L'email n'est pas valide.",
+    },
+  });
+  expect(await service.getContact(String(id))).toMatchObject({
+    name: "Camille",
+    email: null,
+  });
+});
+
+test("modifier un contact ne change pas les autres", async () => {
+  const camille = await addCamille();
+  await service.addContact({ name: "Sacha", company: "" });
+  await service.updateContact(camille, { ...fiche, name: "Alix" });
+  const names = (await service.getContacts()).map(({ name }) => name);
+  expect(names).toEqual(["Sacha", "Alix"]);
+});
+
+test("modifier un contact supprimé entre-temps est signalé", async () => {
+  const id = await addCamille();
+  await service.removeContact(id);
+  expect(await service.updateContact(id, fiche)).toEqual({
+    ok: false,
+    errors: { form: "Ce contact n'existe plus." },
+  });
   expect(await service.getContacts()).toEqual([]);
 });

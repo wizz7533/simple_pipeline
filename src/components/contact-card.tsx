@@ -41,7 +41,7 @@ export function ContactCard({
           ))}
         </div>
       )}
-      <dl className="flex flex-col gap-1">
+      <dl className="flex flex-col gap-1 not-empty:mt-2.5">
         {email && <Row label="Email">{email}</Row>}
         {phone && (
           <Row label="Téléphone">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ContactCard } from "@/components/contact-card";
+import { TextField } from "@/components/text-field";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -159,6 +160,29 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
                 </SelectContent>
               </Select>
             </Field>
+          </div>
+        </Block>
+
+        <Block title="Champ de formulaire">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              id={id("field-phone")}
+              label="Téléphone (facultatif)"
+              defaultValue="01 99 00 12 34"
+              className="font-mono"
+            />
+            <TextField
+              id={id("field-email")}
+              label="Email"
+              defaultValue="camille@"
+              error="L'email n'est pas valide."
+            />
+            <TextField
+              id={id("field-disabled")}
+              label="Indisponible"
+              defaultValue="Atelier Modèle"
+              disabled
+            />
           </div>
         </Block>
 

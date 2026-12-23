@@ -4,7 +4,12 @@ import { join } from "node:path";
 import type { Client } from "@libsql/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { openDatabase } from "@/data/client";
-import { deleteContact, insertContact, listContacts } from "@/data/contacts";
+import {
+  deleteContact,
+  insertContact,
+  listContacts,
+  saveContact,
+} from "@/data/contacts";
 
 let dir: string;
 let url: string;
@@ -26,7 +31,7 @@ test("les contacts sont conservés après réouverture de la base", async () => 
   database.close();
   database = openDatabase(url);
   expect(await listContacts(database)).toEqual([
-    { id: 1, name: "Camille", company: null },
+    { id: 1, name: "Camille", company: null, email: null, phone: null },
   ]);
 });
 
@@ -43,4 +48,33 @@ test("un identifiant supprimé n'est pas réattribué", async () => {
   await deleteContact(1, database);
   await insertContact({ name: "Sacha", company: null }, database);
   expect(await listContacts(database)).toMatchObject([{ id: 2 }]);
+});
+
+test("une base du lot 1 est migrée sans perdre ses contacts", async () => {
+  await database.execute(`
+    create table contacts (
+      id integer primary key autoincrement,
+      name text not null,
+      company text,
+      created_at text not null default current_timestamp
+    )
+  `);
+  await database.execute("insert into contacts (name) values ('Camille')");
+  const camille = { id: 1, name: "Camille", company: null };
+  expect(await listContacts(database)).toEqual([
+    { ...camille, email: null, phone: null },
+  ]);
+
+  // À la réouverture, les migrations déjà faites ne sont pas rejouées.
+  const phone = "01 99 00 12 34";
+  await saveContact({ ...camille, email: null, phone }, database);
+  database.close();
+  database = openDatabase(url);
+  expect(await listContacts(database)).toMatchObject([{ phone }]);
+});
+
+test("des premières requêtes simultanées ne migrent qu'une fois", async () => {
+  expect(
+    await Promise.all([listContacts(database), listContacts(database)]),
+  ).toEqual([[], []]);
 });

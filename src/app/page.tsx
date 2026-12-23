@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
+import { cn } from "cn";
 import { ContactCard } from "@/components/contact-card";
+import { buttonVariants } from "@/components/ui/button";
 import { getContacts } from "@/services/contacts";
 import { ContactForm } from "./contact-form";
 import { RemoveContactButton } from "./remove-contact-button";
@@ -43,9 +46,20 @@ async function ContactList() {
 
   return (
     <ul className="flex flex-col gap-2.5">
-      {contacts.map(({ id, name, company }) => (
+      {contacts.map(({ id, name, company, email, phone }) => (
         <li key={id}>
-          <ContactCard name={name} company={company ?? undefined}>
+          <ContactCard
+            name={name}
+            company={company ?? undefined}
+            email={email ?? undefined}
+            phone={phone ?? undefined}
+          >
+            <Link
+              href={`/contacts/${id}`}
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Ouvrir la fiche
+            </Link>
             <RemoveContactButton id={id} name={name} />
           </ContactCard>
         </li>

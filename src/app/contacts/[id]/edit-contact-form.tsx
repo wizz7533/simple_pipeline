@@ -1,0 +1,82 @@
+"use client";
+
+import { useActionState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { cn } from "cn";
+import { updateContactAction, type EditContactState } from "@/app/actions";
+import { TextField } from "@/components/text-field";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+type EditContactFormProps = {
+  id: number;
+  initialValues: EditContactState["values"];
+};
+
+// Next.js garde l'état des pages quittées : la clé donne un formulaire neuf à
+// chaque ouverture, sinon la fiche montrerait des valeurs périmées.
+export function EditContactForm(props: EditContactFormProps) {
+  const { bfcacheId } = useRouter();
+  return <EditForm key={bfcacheId} {...props} />;
+}
+
+function EditForm({ id, initialValues }: EditContactFormProps) {
+  // Uniques dans la page, où les fiches quittées restent présentes mais cachées.
+  const fieldId = (name: string) => `contact-${id}-${name}`;
+  const [{ attempt, values, errors }, action, pending] = useActionState(
+    updateContactAction.bind(null, id),
+    { attempt: 0, values: initialValues },
+  );
+
+  return (
+    <form key={attempt} action={action} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          id={fieldId("name")}
+          name="name"
+          label="Nom"
+          defaultValue={values.name}
+          error={errors?.name}
+          autoFocus={Boolean(errors?.name)}
+          aria-required
+        />
+        <TextField
+          id={fieldId("company")}
+          name="company"
+          label="Entreprise (facultatif)"
+          defaultValue={values.company}
+        />
+        <TextField
+          id={fieldId("email")}
+          name="email"
+          label="Email (facultatif)"
+          inputMode="email"
+          defaultValue={values.email}
+          error={errors?.email}
+          autoFocus={Boolean(errors?.email && !errors.name)}
+        />
+        <TextField
+          id={fieldId("phone")}
+          name="phone"
+          label="Téléphone (facultatif)"
+          type="tel"
+          className="font-mono"
+          defaultValue={values.phone}
+        />
+      </div>
+      {errors?.form && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.form}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending}>
+          Enregistrer
+        </Button>
+        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+          Annuler
+        </Link>
+      </div>
+    </form>
+  );
+}

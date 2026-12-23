@@ -39,3 +39,19 @@ test("un contact s'affiche et reste après un redémarrage", async () => {
   expect(html).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
   expect(html).not.toContain("Ajoute ton premier contact");
 });
+
+test("la fiche affiche les valeurs du contact", async () => {
+  const response = await fetch(`${server!.url}/contacts/1`);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(/<input[^>]*value="Camille Exemple"/);
+});
+
+test.each(["999", "abc"])(
+  "la fiche %s propose de créer le contact ou de revenir à l'accueil",
+  async (id) => {
+    const html = await (await fetch(`${server!.url}/contacts/${id}`)).text();
+    expect(html).toContain("Ce contact n&#x27;existe pas");
+    expect(html).toContain("Créer le contact");
+    expect(html).toContain("Revenir à l&#x27;accueil");
+  },
+);

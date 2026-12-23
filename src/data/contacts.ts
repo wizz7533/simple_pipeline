@@ -1,34 +1,32 @@
-import type { Client } from "@libsql/client";
+import type { Client, Row } from "@libsql/client";
 import { getDatabase } from "./client";
+import { ensureSchema } from "./schema";
 
-export type ContactRow = { id: number; name: string; company: string | null };
+export type ContactRow = {
+  id: number;
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+};
 
-const tables = new WeakMap<Client, Promise<unknown>>();
+const COLUMNS = "id, name, company, email, phone";
 
-// Table créée à la première requête de chaque client, jamais au build.
-async function ensureTable(database: Client): Promise<void> {
-  let ready = tables.get(database);
-  if (!ready) {
-    ready = database.execute(`
-      create table if not exists contacts (
-        id integer primary key autoincrement,
-        name text not null,
-        company text,
-        created_at text not null default current_timestamp
-      )
-    `);
-    tables.set(database, ready);
-    // Après un échec, la requête suivante réessaie.
-    ready.catch(() => tables.delete(database));
-  }
-  await ready;
+function toContact({ id, name, company, email, phone }: Row): ContactRow {
+  return {
+    id: Number(id),
+    name: String(name),
+    company: company === null ? null : String(company),
+    email: email === null ? null : String(email),
+    phone: phone === null ? null : String(phone),
+  };
 }
 
 export async function insertContact(
-  contact: Omit<ContactRow, "id">,
+  contact: Pick<ContactRow, "name" | "company">,
   database: Client = getDatabase(),
 ): Promise<void> {
-  await ensureTable(database);
+  await ensureSchema(database);
   await database.execute({
     sql: "insert into contacts (name, company) values (?, ?)",
     args: [contact.name, contact.company],
@@ -39,22 +37,49 @@ export async function insertContact(
 export async function listContacts(
   database: Client = getDatabase(),
 ): Promise<ContactRow[]> {
-  await ensureTable(database);
+  await ensureSchema(database);
   const { rows } = await database.execute(
-    "select id, name, company from contacts order by id desc",
+    `select ${COLUMNS} from contacts order by id desc`,
   );
-  return rows.map(({ id, name, company }) => ({
-    id: Number(id),
-    name: String(name),
-    company: company === null ? null : String(company),
-  }));
+  return rows.map(toContact);
+}
+
+export async function findContact(
+  id: number,
+  database: Client = getDatabase(),
+): Promise<ContactRow | null> {
+  await ensureSchema(database);
+  const { rows } = await database.execute({
+    sql: `select ${COLUMNS} from contacts where id = ?`,
+    args: [id],
+  });
+  return rows.length > 0 ? toContact(rows[0]) : null;
+}
+
+/** Renvoie `false` si le contact n'existe pas. */
+export async function saveContact(
+  contact: ContactRow,
+  database: Client = getDatabase(),
+): Promise<boolean> {
+  await ensureSchema(database);
+  const { rowsAffected } = await database.execute({
+    sql: "update contacts set name = ?, company = ?, email = ?, phone = ? where id = ?",
+    args: [
+      contact.name,
+      contact.company,
+      contact.email,
+      contact.phone,
+      contact.id,
+    ],
+  });
+  return rowsAffected > 0;
 }
 
 export async function deleteContact(
   id: number,
   database: Client = getDatabase(),
 ): Promise<void> {
-  await ensureTable(database);
+  await ensureSchema(database);
   await database.execute({
     sql: "delete from contacts where id = ?",
     args: [id],
