@@ -3,8 +3,14 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cn } from "cn";
 import { ContactCard } from "@/components/contact-card";
-import { buttonVariants } from "@/components/ui/button";
-import { getContacts } from "@/services/contacts";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { type Contact, getContacts } from "@/services/contacts";
+import { describeStage, isOpen } from "@/services/stages";
+import {
+  advanceContactAction,
+  loseContactAction,
+  reopenContactAction,
+} from "./actions";
 import { ContactForm } from "./contact-form";
 import { RemoveContactButton } from "./remove-contact-button";
 
@@ -46,24 +52,52 @@ async function ContactList() {
 
   return (
     <ul className="flex flex-col gap-2.5">
-      {contacts.map(({ id, name, company, email, phone }) => (
-        <li key={id}>
+      {contacts.map((contact) => (
+        <li key={contact.id}>
           <ContactCard
-            name={name}
-            company={company ?? undefined}
-            email={email ?? undefined}
-            phone={phone ?? undefined}
+            name={contact.name}
+            company={contact.company ?? undefined}
+            email={contact.email ?? undefined}
+            phone={contact.phone ?? undefined}
+            stage={describeStage(contact)}
           >
+            <StageButtons contact={contact} />
             <Link
-              href={`/contacts/${id}`}
+              href={`/contacts/${contact.id}`}
               className={cn(buttonVariants({ variant: "outline" }))}
             >
               Ouvrir la fiche
             </Link>
-            <RemoveContactButton id={id} name={name} />
+            <RemoveContactButton id={contact.id} name={contact.name} />
           </ContactCard>
         </li>
       ))}
     </ul>
+  );
+}
+
+function StageButtons({ contact }: { contact: Contact }) {
+  const { id, stage, lost } = contact;
+
+  if (lost) {
+    return (
+      <form action={reopenContactAction.bind(null, id)}>
+        <Button type="submit">Rouvrir</Button>
+      </form>
+    );
+  }
+  if (!isOpen(contact)) return null;
+
+  return (
+    <>
+      <form action={advanceContactAction.bind(null, id, stage)}>
+        <Button type="submit">Étape suivante</Button>
+      </form>
+      <form action={loseContactAction.bind(null, id)}>
+        <Button type="submit" variant="outline">
+          Marquer perdu
+        </Button>
+      </form>
+    </>
   );
 }

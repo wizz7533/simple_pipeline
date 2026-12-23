@@ -15,6 +15,10 @@ const migrations: string[][] = [
     "alter table contacts add column email text",
     "alter table contacts add column phone text",
   ],
+  [
+    "alter table contacts add column stage text not null default 'to_contact'",
+    "alter table contacts add column lost integer not null default 0",
+  ],
 ];
 
 const ready = new WeakMap<Client, Promise<void>>();

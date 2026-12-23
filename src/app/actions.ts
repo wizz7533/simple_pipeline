@@ -2,7 +2,15 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { addContact, removeContact, updateContact } from "@/services/contacts";
+import {
+  addContact,
+  advanceContact,
+  loseContact,
+  removeContact,
+  reopenContact,
+  updateContact,
+  type UpdateContactErrors,
+} from "@/services/contacts";
 
 export type ContactFormState = {
   /** Nombre d'envois, pour repartir d'un formulaire neuf à chaque réponse. */
@@ -13,8 +21,15 @@ export type ContactFormState = {
 
 export type EditContactState = {
   attempt: number;
-  values: { name: string; company: string; email: string; phone: string };
-  errors?: { name?: string; email?: string; form?: string };
+  values: {
+    name: string;
+    company: string;
+    email: string;
+    phone: string;
+    /** Absente pour un contact perdu, dont l'étape ne change pas. */
+    stage?: string;
+  };
+  errors?: UpdateContactErrors;
 };
 
 function readText(formData: FormData, field: string): string {
@@ -49,6 +64,7 @@ export async function updateContactAction(
     company: readText(formData, "company"),
     email: readText(formData, "email"),
     phone: readText(formData, "phone"),
+    stage: formData.has("stage") ? readText(formData, "stage") : undefined,
   };
 
   const result = await updateContact(id, values);
@@ -63,5 +79,23 @@ export async function updateContactAction(
 
 export async function removeContactAction(id: number): Promise<void> {
   await removeContact(id);
+  refresh();
+}
+
+export async function advanceContactAction(
+  id: number,
+  from: string,
+): Promise<void> {
+  await advanceContact(id, from);
+  refresh();
+}
+
+export async function loseContactAction(id: number): Promise<void> {
+  await loseContact(id);
+  refresh();
+}
+
+export async function reopenContactAction(id: number): Promise<void> {
+  await reopenContact(id);
   refresh();
 }

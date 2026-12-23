@@ -27,30 +27,50 @@ afterEach(() => {
 });
 
 test("les contacts sont conservés après réouverture de la base", async () => {
-  await insertContact({ name: "Camille", company: null }, database);
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
   database.close();
   database = openDatabase(url);
   expect(await listContacts(database)).toEqual([
-    { id: 1, name: "Camille", company: null, email: null, phone: null },
+    {
+      id: 1,
+      name: "Camille",
+      company: null,
+      email: null,
+      phone: null,
+      stage: "to_contact",
+      lost: false,
+    },
   ]);
 });
 
 test("les valeurs sont liées, pas interprétées comme du SQL", async () => {
   const name = "Robert'); drop table contacts;--";
-  await insertContact({ name, company: "L'Atelier" }, database);
+  await insertContact(
+    { name, company: "L'Atelier", stage: "to_contact" },
+    database,
+  );
   expect(await listContacts(database)).toMatchObject([
     { name, company: "L'Atelier" },
   ]);
 });
 
 test("un identifiant supprimé n'est pas réattribué", async () => {
-  await insertContact({ name: "Camille", company: null }, database);
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
   await deleteContact(1, database);
-  await insertContact({ name: "Sacha", company: null }, database);
+  await insertContact(
+    { name: "Sacha", company: null, stage: "to_contact" },
+    database,
+  );
   expect(await listContacts(database)).toMatchObject([{ id: 2 }]);
 });
 
-test("une base du lot 1 est migrée sans perdre ses contacts", async () => {
+test("une base du lot 1 est migrée : ses contacts sont à la première étape", async () => {
   await database.execute(`
     create table contacts (
       id integer primary key autoincrement,
@@ -60,9 +80,14 @@ test("une base du lot 1 est migrée sans perdre ses contacts", async () => {
     )
   `);
   await database.execute("insert into contacts (name) values ('Camille')");
-  const camille = { id: 1, name: "Camille", company: null };
+  const camille = {
+    id: 1,
+    name: "Camille",
+    company: null,
+    stage: "to_contact",
+  };
   expect(await listContacts(database)).toEqual([
-    { ...camille, email: null, phone: null },
+    { ...camille, email: null, phone: null, lost: false },
   ]);
 
   // À la réouverture, les migrations déjà faites ne sont pas rejouées.

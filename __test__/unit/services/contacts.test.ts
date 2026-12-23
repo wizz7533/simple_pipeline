@@ -37,6 +37,8 @@ test("un contact avec un nom et une entreprise est enregistré", async () => {
       company: "Atelier Modèle",
       email: null,
       phone: null,
+      stage: "to_contact",
+      lost: false,
     },
   ]);
 });
@@ -137,6 +139,8 @@ test("la fiche complétée est enregistrée, sans espaces superflus", async () =
     company: "Studio",
     email: "camille@example.com",
     phone: "01 99 00 12 34",
+    stage: "to_contact",
+    lost: false,
   });
 });
 
@@ -166,7 +170,7 @@ test.each(["camille", "camille@", "@example.com", "camille@example", "a b@exampl
     expect(
       await service.updateContact(id, { ...fiche, name: "Autre", email }),
     ).toEqual({ ok: false, errors: { email: "L'email n'est pas valide." } });
-    expect(await service.getContact(String(id))).toEqual({ id, ...fiche });
+    expect(await service.getContact(String(id))).toMatchObject({ id, ...fiche });
   },
 );
 
@@ -203,4 +207,102 @@ test("modifier un contact supprimé entre-temps est signalé", async () => {
     errors: { form: "Ce contact n'existe plus." },
   });
   expect(await service.getContacts()).toEqual([]);
+});
+
+const camille = async (id: number) => service.getContact(String(id));
+
+test("« Étape suivante » avance d'une étape, jusqu'à « Signé »", async () => {
+  const id = await addCamille();
+  for (const [from, to] of [
+    ["to_contact", "contacted"],
+    ["contacted", "meeting"],
+    ["meeting", "proposal"],
+    ["proposal", "signed"],
+    ["signed", "signed"],
+  ]) {
+    await service.advanceContact(id, from);
+    expect(await camille(id)).toMatchObject({ stage: to, lost: false });
+  }
+});
+
+test("un double clic sur « Étape suivante » n'avance qu'une fois", async () => {
+  const id = await addCamille();
+  await service.advanceContact(id, "to_contact");
+  await service.advanceContact(id, "to_contact");
+  expect(await camille(id)).toMatchObject({ stage: "contacted" });
+});
+
+test("avancer un contact ne change pas les autres", async () => {
+  const id = await addCamille();
+  await service.addContact({ name: "Sacha", company: "" });
+  await service.advanceContact(id, "to_contact");
+  expect(await service.getContacts()).toMatchObject([
+    { name: "Sacha", stage: "to_contact" },
+    { name: "Camille", stage: "contacted" },
+  ]);
+});
+
+test.each(["to_contact", "contacted", "meeting", "proposal"])(
+  "à l'étape %s, un contact peut être perdu, n'avance plus, puis est rouvert à la même étape",
+  async (stage) => {
+    const id = await addCamille();
+    await service.updateContact(id, { ...fiche, stage });
+
+    await service.loseContact(id);
+    expect(await camille(id)).toMatchObject({ stage, lost: true });
+
+    await service.advanceContact(id, stage);
+    expect(await camille(id)).toMatchObject({ stage, lost: true });
+
+    await service.reopenContact(id);
+    expect(await camille(id)).toMatchObject({ stage, lost: false });
+  },
+);
+
+test("un contact « Signé » ne peut pas être perdu", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, stage: "signed" });
+  await service.loseContact(id);
+  expect(await camille(id)).toMatchObject({ stage: "signed", lost: false });
+});
+
+test("l'étape se corrige dans la fiche, même en arrière depuis « Signé »", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, stage: "signed" });
+  expect(
+    await service.updateContact(id, { ...fiche, stage: "contacted" }),
+  ).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject({ stage: "contacted" });
+});
+
+test("une fiche enregistrée sans étape garde l'étape actuelle", async () => {
+  const id = await addCamille();
+  await service.advanceContact(id, "to_contact");
+  await service.updateContact(id, fiche);
+  expect(await camille(id)).toMatchObject({ stage: "contacted" });
+});
+
+test("une étape inconnue est refusée", async () => {
+  const id = await addCamille();
+  expect(
+    await service.updateContact(id, { ...fiche, stage: "lost" }),
+  ).toEqual({ ok: false, errors: { stage: "Cette étape n'existe pas." } });
+  expect(await camille(id)).toMatchObject({ stage: "to_contact", email: null });
+});
+
+test("un contact « Perdu » garde son étape, mais sa fiche reste modifiable", async () => {
+  const id = await addCamille();
+  await service.loseContact(id);
+  expect(
+    await service.updateContact(id, { ...fiche, stage: "meeting" }),
+  ).toEqual({
+    ok: false,
+    errors: { stage: "Rouvre ce contact avant de changer son étape." },
+  });
+  expect(await service.updateContact(id, fiche)).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject({
+    email: fiche.email,
+    stage: "to_contact",
+    lost: true,
+  });
 });

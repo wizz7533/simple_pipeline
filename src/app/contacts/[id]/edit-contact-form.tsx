@@ -7,6 +7,17 @@ import { cn } from "cn";
 import { updateContactAction, type EditContactState } from "@/app/actions";
 import { TextField } from "@/components/text-field";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { STAGES } from "@/services/stages";
+
+const stageItems = STAGES.map(({ key, label }) => ({ value: key, label }));
 
 type EditContactFormProps = {
   id: number;
@@ -63,6 +74,38 @@ function EditForm({ id, initialValues }: EditContactFormProps) {
           className="font-mono"
           defaultValue={values.phone}
         />
+        {values.stage !== undefined && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={fieldId("stage")}>Étape</Label>
+            <Select name="stage" defaultValue={values.stage} items={stageItems}>
+              <SelectTrigger
+                id={fieldId("stage")}
+                className="w-full"
+                aria-invalid={errors?.stage ? true : undefined}
+                aria-describedby={
+                  errors?.stage ? fieldId("stage-error") : undefined
+                }
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {stageItems.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors?.stage && (
+              <p
+                id={fieldId("stage-error")}
+                className="text-sm text-destructive"
+              >
+                {errors.stage}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       {errors?.form && (
         <p role="alert" className="text-sm text-destructive">

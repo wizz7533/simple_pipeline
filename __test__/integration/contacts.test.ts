@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { getDatabase } from "@/data/client";
-import { addContact } from "@/services/contacts";
+import { addContact, advanceContact } from "@/services/contacts";
 import { startServer } from "./server";
 
 let dir: string;
@@ -28,15 +28,17 @@ test("l'accueil invite à ajouter un premier contact", async () => {
   expect(await home()).toContain("Ajoute ton premier contact");
 });
 
-test("un contact s'affiche et reste après un redémarrage", async () => {
+test("un contact et son étape restent après un redémarrage", async () => {
   await addContact({ name: "Camille Exemple", company: "Atelier Modèle" });
   expect(await home()).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
 
+  await advanceContact(1, "to_contact");
   await server!.stop();
   server = await startServer({ DATABASE_URL: process.env.DATABASE_URL! });
 
   const html = await home();
   expect(html).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
+  expect(html).toMatch(/<p[^>]*>Contacté<\/p>/);
   expect(html).not.toContain("Ajoute ton premier contact");
 });
 

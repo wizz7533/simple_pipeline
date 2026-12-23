@@ -44,7 +44,7 @@ const colors = [
 ];
 
 // Données fictives, pour l'illustration.
-const stages = ["À contacter", "Contacté", "Rendez-vous", "Proposition", "Gagné"];
+const stages = ["À contacter", "Contacté", "Rendez-vous", "Proposition", "Signé"];
 
 export default function DesignSystemPage() {
   return (
@@ -211,6 +211,18 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
         <Block title="Carte de contact">
           <div className="flex flex-col gap-2.5">
             <ContactCard name="Alix Fictif" company="Contact sans étape" />
+            <ContactCard
+              name="Morgan Modèle"
+              company="Contact perdu"
+              stage={{
+                label: "Perdu",
+                position: 2,
+                total: stages.length,
+                lost: true,
+              }}
+            >
+              <Button>Rouvrir</Button>
+            </ContactCard>
             <ContactCard
               name="Camille Exemple"
               company="Atelier Modèle"

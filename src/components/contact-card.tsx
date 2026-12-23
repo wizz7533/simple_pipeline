@@ -5,7 +5,7 @@ type ContactCardProps = {
   company?: string;
   email?: string;
   phone?: string;
-  stage?: { label: string; position: number; total: number };
+  stage?: { label: string; position: number; total: number; lost?: boolean };
   followUp?: { label: string; due: boolean };
   /** Boutons d'action. */
   children?: ReactNode;
@@ -24,7 +24,13 @@ export function ContactCard({
     <article className="rounded-lg border bg-card px-3.5 py-3 text-sm text-card-foreground">
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="text-base font-semibold">{name}</h4>
-        {stage && <p className="shrink-0 font-medium">{stage.label}</p>}
+        {stage && (
+          <p
+            className={`shrink-0 font-medium ${stage.lost ? "text-muted-foreground" : ""}`}
+          >
+            {stage.label}
+          </p>
+        )}
       </div>
       {company && <p className="text-muted-foreground">{company}</p>}
       {stage && (
@@ -36,7 +42,7 @@ export function ContactCard({
           {Array.from({ length: stage.total }, (_, index) => (
             <span
               key={index}
-              className={`h-1 flex-1 ${index < stage.position ? "bg-primary" : "bg-secondary"}`}
+              className={`h-1 flex-1 ${index >= stage.position ? "bg-secondary" : stage.lost ? "bg-muted-foreground" : "bg-primary"}`}
             />
           ))}
         </div>

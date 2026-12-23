@@ -39,6 +39,7 @@ async function ContactDetails({
           company: contact.company ?? "",
           email: contact.email ?? "",
           phone: contact.phone ?? "",
+          stage: contact.lost ? undefined : contact.stage,
         }}
       />
     </>
