@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   addContact,
   advanceContact,
+  completeFollowUp,
   loseContact,
   removeContact,
   reopenContact,
@@ -32,6 +33,12 @@ export type EditContactState = {
     followUp?: string;
   };
   errors?: UpdateContactErrors;
+};
+
+export type CompleteFollowUpState = {
+  attempt: number;
+  next: string;
+  errors?: { next: string };
 };
 
 function readText(formData: FormData, field: string): string {
@@ -103,4 +110,20 @@ export async function loseContactAction(id: number): Promise<void> {
 export async function reopenContactAction(id: number): Promise<void> {
   await reopenContact(id);
   refresh();
+}
+
+export async function completeFollowUpAction(
+  id: number,
+  from: string,
+  previous: CompleteFollowUpState,
+  formData: FormData,
+): Promise<CompleteFollowUpState> {
+  const next = readText(formData, "next");
+  const attempt = previous.attempt + 1;
+
+  const result = await completeFollowUp(id, from, next);
+  if (!result.ok) return { attempt, next, errors: result.errors };
+
+  refresh();
+  return { attempt, next: "" };
 }

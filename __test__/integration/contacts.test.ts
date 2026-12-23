@@ -8,6 +8,7 @@ import {
   advanceContact,
   updateContact,
 } from "@/services/contacts";
+import { todayInParis } from "@/services/follow-ups";
 import { startServer } from "./server";
 
 let dir: string;
@@ -29,7 +30,9 @@ afterAll(async () => {
 const home = async () => (await fetch(server!.url)).text();
 
 test("l'accueil invite à ajouter un premier contact", async () => {
-  expect(await home()).toContain("Ajoute ton premier contact");
+  const html = await home();
+  expect(html).toContain("Ajoute ton premier contact");
+  expect(html).toContain("Tu es à jour");
 });
 
 test("un contact et son étape restent après un redémarrage", async () => {
@@ -73,4 +76,17 @@ test("la relance s'affiche sur la carte", async () => {
     }),
   ).toEqual({ ok: true });
   expect(await home()).toContain("28/12/2099");
+});
+
+test("une relance du jour est listée en haut de l'accueil", async () => {
+  await updateContact(1, {
+    name: "Camille Exemple",
+    company: "",
+    email: "",
+    phone: "",
+    followUp: todayInParis(),
+  });
+  const html = await home();
+  expect(html).toContain("Relance faite");
+  expect(html).not.toContain("Tu es à jour");
 });

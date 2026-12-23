@@ -60,6 +60,20 @@ export async function listContacts(
   return rows.map(toContact);
 }
 
+/** Relances prévues au plus tard à `date`, la plus ancienne en premier. */
+export async function listContactsToFollowUp(
+  date: string,
+  database: Client = getDatabase(),
+): Promise<ContactRow[]> {
+  await ensureSchema(database);
+  const { rows } = await database.execute({
+    sql: `select ${COLUMNS} from contacts
+      where follow_up <= ? order by follow_up, id`,
+    args: [date],
+  });
+  return rows.map(toContact);
+}
+
 export async function findContact(
   id: number,
   database: Client = getDatabase(),
@@ -109,6 +123,20 @@ export async function moveContact(
       set stage = ?, follow_up = case when ? then follow_up end
       where id = ? and stage = ? and lost = 0`,
     args: [to, keepFollowUp ? 1 : 0, id, from],
+  });
+}
+
+/** Sans effet si la relance du contact n'est plus `from`. */
+export async function replaceFollowUp(
+  id: number,
+  from: string,
+  to: string | null,
+  database: Client = getDatabase(),
+): Promise<void> {
+  await ensureSchema(database);
+  await database.execute({
+    sql: "update contacts set follow_up = ? where id = ? and follow_up = ?",
+    args: [to, id, from],
   });
 }
 

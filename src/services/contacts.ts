@@ -4,7 +4,9 @@ import {
   findContact,
   insertContact,
   listContacts,
+  listContactsToFollowUp,
   moveContact,
+  replaceFollowUp,
   saveContact,
   setContactLost,
 } from "@/data/contacts";
@@ -45,6 +47,7 @@ export type UpdateContactErrors = {
 
 const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
+const DATE_UNKNOWN = "Cette date n'existe pas.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
 // Contrôle de forme seulement : un seul @, et un point dans le domaine.
@@ -128,7 +131,7 @@ export async function updateContact(
   } else if (followUp && followUp !== contact.followUp) {
     // Une relance en retard mais inchangée ne bloque pas le reste de la fiche.
     if (!isCalendarDate(followUp)) {
-      errors.followUp = "Cette date n'existe pas.";
+      errors.followUp = DATE_UNKNOWN;
     } else if (followUp < todayInParis()) {
       errors.followUp = "La date de relance est déjà passée.";
     }
@@ -169,4 +172,37 @@ export async function reopenContact(id: number): Promise<void> {
 
 export async function removeContact(id: number): Promise<void> {
   await deleteContact(id);
+}
+
+export type CompleteFollowUpResult =
+  | { ok: true }
+  | { ok: false; errors: { next: string } };
+
+/** Retards compris, la relance la plus ancienne en premier. */
+export async function getContactsToFollowUp(): Promise<Contact[]> {
+  return (await listContactsToFollowUp(todayInParis())).map(toContact);
+}
+
+/**
+ * `from` est la relance affichée : un double clic n'efface donc pas la suivante.
+ * `next` est la prochaine date, vide s'il n'y en a pas.
+ */
+export async function completeFollowUp(
+  id: number,
+  from: string,
+  next: string,
+): Promise<CompleteFollowUpResult> {
+  const to = optional(next);
+  if (to && !isCalendarDate(to)) {
+    return { ok: false, errors: { next: DATE_UNKNOWN } };
+  }
+  // À aujourd'hui, le contact resterait dans la liste comme si rien n'était fait.
+  if (to && to <= todayInParis()) {
+    return {
+      ok: false,
+      errors: { next: "Choisis une date après aujourd'hui." },
+    };
+  }
+  await replaceFollowUp(id, from, to);
+  return { ok: true };
 }

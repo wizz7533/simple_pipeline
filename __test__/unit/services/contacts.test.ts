@@ -418,3 +418,83 @@ test("un contact « Signé » ou « Perdu » refuse une relance", async () => {
   expect(await service.updateContact(id, input)).toEqual(refused);
   expect(await camille(id)).toMatchObject({ followUp: null });
 });
+
+/** Ajoute un contact dont la relance peut être en retard. */
+async function addWithFollowUp(name: string, followUp: string) {
+  const now = new Date();
+  vi.setSystemTime(new Date(`${followUp}T11:00:00Z`));
+  await service.addContact({ name, company: "" });
+  const [{ id }] = await service.getContacts();
+  await service.updateContact(id, { ...fiche, name, followUp });
+  vi.setSystemTime(now);
+  return id;
+}
+
+const toFollowUp = async () =>
+  (await service.getContactsToFollowUp()).map(({ name }) => name);
+
+test("les retards et les relances du jour sont listés, la plus ancienne en premier", async () => {
+  await addWithFollowUp("Du jour", "2026-12-23");
+  await addWithFollowUp("À venir", "2026-12-24");
+  await addWithFollowUp("Gros retard", "2026-11-30");
+  await addWithFollowUp("Petit retard", "2026-12-22");
+  await service.addContact({ name: "Sans relance", company: "" });
+  expect(await toFollowUp()).toEqual(["Gros retard", "Petit retard", "Du jour"]);
+});
+
+test("à 0 h 30 à Paris, la relance du nouveau jour est listée", async () => {
+  await addWithFollowUp("Camille", "2026-12-24");
+  vi.setSystemTime(new Date("2026-12-23T22:59:00Z"));
+  expect(await toFollowUp()).toEqual([]);
+  vi.setSystemTime(new Date("2026-12-23T23:30:00Z"));
+  expect(await toFollowUp()).toEqual(["Camille"]);
+});
+
+test("une relance en retard d'un contact perdu ou signé n'est plus listée", async () => {
+  const lost = await addWithFollowUp("Perdu", "2026-12-20");
+  const signed = await addWithFollowUp("Signé", "2026-12-20");
+  await service.loseContact(lost);
+  await service.updateContact(signed, { ...fiche, stage: "signed" });
+  expect(await toFollowUp()).toEqual([]);
+});
+
+test("une relance faite sans nouvelle date quitte la liste, le contact reste", async () => {
+  const id = await addWithFollowUp("Camille", "2026-12-20");
+  expect(await service.completeFollowUp(id, "2026-12-20", "")).toEqual({
+    ok: true,
+  });
+  expect(await toFollowUp()).toEqual([]);
+  expect(await service.getContacts()).toMatchObject([
+    { ...fiche, name: "Camille", stage: "to_contact", followUp: null },
+  ]);
+});
+
+test("une relance faite avec une nouvelle date est reprogrammée", async () => {
+  const id = await addWithFollowUp("Camille", "2026-12-23");
+  await addWithFollowUp("Sacha", "2026-12-23");
+  expect(
+    await service.completeFollowUp(id, "2026-12-23", "2026-12-24"),
+  ).toEqual({ ok: true });
+  expect(await toFollowUp()).toEqual(["Sacha"]);
+  expect(await camille(id)).toMatchObject({ followUp: "2026-12-24" });
+});
+
+test.each([
+  ["2026-12-22", "Choisis une date après aujourd'hui."],
+  ["2026-12-23", "Choisis une date après aujourd'hui."],
+  ["2026-02-30", "Cette date n'existe pas."],
+])("la prochaine relance %s est refusée", async (next, message) => {
+  const id = await addWithFollowUp("Camille", "2026-12-20");
+  expect(await service.completeFollowUp(id, "2026-12-20", next)).toEqual({
+    ok: false,
+    errors: { next: message },
+  });
+  expect(await camille(id)).toMatchObject({ followUp: "2026-12-20" });
+});
+
+test("un double clic n'efface pas la relance reprogrammée", async () => {
+  const id = await addWithFollowUp("Camille", "2026-12-20");
+  await service.completeFollowUp(id, "2026-12-20", "2026-12-28");
+  await service.completeFollowUp(id, "2026-12-20", "");
+  expect(await camille(id)).toMatchObject({ followUp: "2026-12-28" });
+});
