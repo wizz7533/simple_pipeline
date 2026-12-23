@@ -35,6 +35,14 @@ test("/exemple interroge la base à la requête", async () => {
   expect(existsSync(file)).toBe(true);
 });
 
+test("/design-system affiche les versions claire et sombre", async () => {
+  const response = await get("/design-system");
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toMatch(/<section[^>]*class="light /);
+  expect(html).toMatch(/<section[^>]*class="dark /);
+});
+
 test("une route inconnue renvoie une 404", async () => {
   expect((await get("/inconnue")).status).toBe(404);
 });

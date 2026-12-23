@@ -2,7 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(:where(.light, .light *)) {
+      @slot;
+    }
+  }
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -49,77 +58,54 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Suit le système. Les classes .light et .dark forcent un mode sur une partie de page. */
 :root {
-  --background: #f4f6f5;
-  --foreground: #17211e;
-  --card: #ffffff;
-  --card-foreground: #17211e;
-  --popover: #ffffff;
-  --popover-foreground: #17211e;
-  --primary: #0e5e4b;
-  --primary-foreground: #ffffff;
-  --secondary: #e1e8e5;
-  --secondary-foreground: #17211e;
-  --muted: #eaefed;
-  --muted-foreground: #55635e;
-  --accent: #dcebe5;
-  --accent-foreground: #17211e;
-  --destructive: #b42318;
-  --border: #cdd6d2;
-  --input: #7a8983;
-  --due: #8a5200;
-  --ring: #0e5e4b;
+  color-scheme: light dark;
+}
+.light {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+/* Déclarées aussi sur .light et .dark, pour y être recalculées. */
+:root,
+.light,
+.dark {
+  --background: light-dark(#f4f6f5, #0f1614);
+  --foreground: light-dark(#17211e, #e3eae7);
+  --card: light-dark(#ffffff, #17201d);
+  --card-foreground: light-dark(#17211e, #e3eae7);
+  --popover: light-dark(#ffffff, #17201d);
+  --popover-foreground: light-dark(#17211e, #e3eae7);
+  --primary: light-dark(#0e5e4b, #6ccfb1);
+  --primary-foreground: light-dark(#ffffff, #06231b);
+  --secondary: light-dark(#e1e8e5, #26322e);
+  --secondary-foreground: light-dark(#17211e, #e3eae7);
+  --muted: light-dark(#eaefed, #1e2926);
+  --muted-foreground: light-dark(#55635e, #9dada7);
+  --accent: light-dark(#dcebe5, #203b33);
+  --accent-foreground: light-dark(#17211e, #e3eae7);
+  --destructive: light-dark(#b42318, #ff9a8f);
+  --border: light-dark(#cdd6d2, #2d3a36);
+  --input: light-dark(#7a8983, #6a7b75);
+  --due: light-dark(#8a5200, #f0b55a);
+  --ring: light-dark(#0e5e4b, #6ccfb1);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.3125rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #17211e;
-  --sidebar-primary: #0e5e4b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #dcebe5;
-  --sidebar-accent-foreground: #17211e;
-  --sidebar-border: #cdd6d2;
-  --sidebar-ring: #0e5e4b;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f1614;
-    --foreground: #e3eae7;
-    --card: #17201d;
-    --card-foreground: #e3eae7;
-    --popover: #17201d;
-    --popover-foreground: #e3eae7;
-    --primary: #6ccfb1;
-    --primary-foreground: #06231b;
-    --secondary: #26322e;
-    --secondary-foreground: #e3eae7;
-    --muted: #1e2926;
-    --muted-foreground: #9dada7;
-    --accent: #203b33;
-    --accent-foreground: #e3eae7;
-    --destructive: #ff9a8f;
-    --border: #2d3a36;
-    --input: #6a7b75;
-    --due: #f0b55a;
-    --ring: #6ccfb1;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: #17201d;
-    --sidebar-foreground: #e3eae7;
-    --sidebar-primary: #6ccfb1;
-    --sidebar-primary-foreground: #06231b;
-    --sidebar-accent: #203b33;
-    --sidebar-accent-foreground: #e3eae7;
-    --sidebar-border: #2d3a36;
-    --sidebar-ring: #6ccfb1;
-  }
+  --sidebar: light-dark(#ffffff, #17201d);
+  --sidebar-foreground: light-dark(#17211e, #e3eae7);
+  --sidebar-primary: light-dark(#0e5e4b, #6ccfb1);
+  --sidebar-primary-foreground: light-dark(#ffffff, #06231b);
+  --sidebar-accent: light-dark(#dcebe5, #203b33);
+  --sidebar-accent-foreground: light-dark(#17211e, #e3eae7);
+  --sidebar-border: light-dark(#cdd6d2, #2d3a36);
+  --sidebar-ring: light-dark(#0e5e4b, #6ccfb1);
 }
 
 @layer base {

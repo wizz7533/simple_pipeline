@@ -11,7 +11,8 @@ pnpm install
 pnpm dev
 ```
 
-L'app est servie sur http://localhost:3000. La page `/exemple` teste les routes et l'accès à la base.
+L'app est servie sur http://localhost:3000. La page `/exemple` teste les routes et l'accès à la base,
+`/design-system` montre les composants en clair et en sombre.
 
 La base SQLite est créée dans `data/pipeline.db` (non versionné) à la première requête.
 Pour changer de base, copier `.env.example` vers `.env.local`.

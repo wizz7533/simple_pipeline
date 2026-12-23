@@ -33,9 +33,11 @@ Le sens des dépendances est `src/app` et `src/components` → `src/services` �
 ## shadcn
 
 - Ajouter un composant : `pnpm dlx shadcn@latest add <nom>`. Style `base-nova`, fondé sur Base UI et non Radix.
-- Thème « Régie », choisi dans `design-options.html` (qui montre aussi la carte de contact et les champs à reprendre) : dense, IBM Plex Sans, dates et numéros en `font-mono`, relances en `text-due`.
-- Ne pas relancer `shadcn init` : il écraserait ce thème dans `globals.css`, et le mode sombre, qui suit ici `prefers-color-scheme` et non une classe `.dark`.
-- `button.tsx` est adapté au thème : `shadcn add --overwrite` perdrait ces réglages.
+- Thème « Régie », choisi parmi les propositions de `design-options.html` : dense, IBM Plex Sans, dates et numéros en `font-mono`, relances en `text-due`.
+- Ne pas relancer `shadcn init` : il écraserait ce thème dans `globals.css`, et le mode sombre, qui suit ici le système. Chaque couleur est un `light-dark(clair, sombre)`, et les classes `.light` / `.dark` forcent un mode sur une partie de page.
+- `button`, `input` et `select` sont adaptés au thème : `shadcn add --overwrite` perdrait ces réglages.
+- Listes déroulantes : utiliser `select`, pas un `<select>` natif, dont la liste ouverte prend les couleurs du navigateur.
+- `/design-system` montre les vrais composants en clair et en sombre : y ajouter tout nouveau composant partagé.
 
 ## Git
 
