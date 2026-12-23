@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { getDatabase } from "@/data/client";
-import { addContact, advanceContact } from "@/services/contacts";
+import {
+  addContact,
+  advanceContact,
+  updateContact,
+} from "@/services/contacts";
 import { startServer } from "./server";
 
 let dir: string;
@@ -57,3 +61,16 @@ test.each(["999", "abc"])(
     expect(html).toContain("Revenir à l&#x27;accueil");
   },
 );
+
+test("la relance s'affiche sur la carte", async () => {
+  expect(
+    await updateContact(1, {
+      name: "Camille Exemple",
+      company: "",
+      email: "",
+      phone: "",
+      followUp: "2099-12-28",
+    }),
+  ).toEqual({ ok: true });
+  expect(await home()).toContain("28/12/2099");
+});

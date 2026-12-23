@@ -42,6 +42,7 @@ test("les contacts sont conservés après réouverture de la base", async () => 
       phone: null,
       stage: "to_contact",
       lost: false,
+      followUp: null,
     },
   ]);
 });
@@ -87,12 +88,21 @@ test("une base du lot 1 est migrée : ses contacts sont à la première étape",
     stage: "to_contact",
   };
   expect(await listContacts(database)).toEqual([
-    { ...camille, email: null, phone: null, lost: false },
+    {
+      ...camille,
+      email: null,
+      phone: null,
+      lost: false,
+      followUp: null,
+    },
   ]);
 
   // À la réouverture, les migrations déjà faites ne sont pas rejouées.
   const phone = "01 99 00 12 34";
-  await saveContact({ ...camille, email: null, phone }, database);
+  await saveContact(
+    { ...camille, email: null, phone, followUp: null },
+    database,
+  );
   database.close();
   database = openDatabase(url);
   expect(await listContacts(database)).toMatchObject([{ phone }]);

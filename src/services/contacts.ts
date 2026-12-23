@@ -8,6 +8,7 @@ import {
   saveContact,
   setContactLost,
 } from "@/data/contacts";
+import { isCalendarDate, todayInParis } from "@/services/follow-ups";
 import {
   isOpen,
   isStageKey,
@@ -22,6 +23,8 @@ export type Contact = Progress & {
   company: string | null;
   email: string | null;
   phone: string | null;
+  /** AAAA-MM-JJ, toujours vide pour un contact signé ou perdu. */
+  followUp: string | null;
 };
 
 export type AddContactResult =
@@ -36,11 +39,13 @@ export type UpdateContactErrors = {
   name?: string;
   email?: string;
   stage?: string;
+  followUp?: string;
   form?: string;
 };
 
 const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
+const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
 // Contrôle de forme seulement : un seul @, et un point dans le domaine.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -90,29 +95,46 @@ export async function updateContact(
     phone: string;
     /** Absente : l'étape ne change pas. */
     stage?: string;
+    /** Date AAAA-MM-JJ, vide pour effacer. Absente : la relance ne change pas. */
+    followUp?: string;
   },
 ): Promise<UpdateContactResult> {
-  const name = input.name.trim();
-  const email = optional(input.email);
-
-  const errors: UpdateContactErrors = {};
-  if (!name) errors.name = NAME_REQUIRED;
-  if (email && !EMAIL.test(email)) errors.email = "L'email n'est pas valide.";
-  if (input.stage !== undefined && !isStageKey(input.stage)) {
-    errors.stage = "Cette étape n'existe pas.";
-  }
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-
   const contact = await getContact(String(id));
   if (!contact) return { ok: false, errors: { form: CONTACT_GONE } };
 
-  const stage = input.stage ?? contact.stage;
-  if (contact.lost && stage !== contact.stage) {
-    return {
-      ok: false,
-      errors: { stage: "Rouvre ce contact avant de changer son étape." },
-    };
+  const name = input.name.trim();
+  const email = optional(input.email);
+  const errors: UpdateContactErrors = {};
+  if (!name) errors.name = NAME_REQUIRED;
+  if (email && !EMAIL.test(email)) errors.email = "L'email n'est pas valide.";
+
+  let { stage } = contact;
+  if (input.stage !== undefined && input.stage !== stage) {
+    if (!isStageKey(input.stage)) {
+      errors.stage = "Cette étape n'existe pas.";
+    } else if (contact.lost) {
+      errors.stage = "Rouvre ce contact avant de changer son étape.";
+    } else {
+      stage = input.stage;
+    }
   }
+
+  let followUp =
+    input.followUp === undefined ? contact.followUp : optional(input.followUp);
+  if (!isOpen({ stage, lost: contact.lost })) {
+    // Passer à « Signé » efface la relance ; en ajouter une ensuite est refusé.
+    if (followUp && !isOpen(contact)) errors.followUp = FOLLOW_UP_CLOSED;
+    followUp = null;
+  } else if (followUp && followUp !== contact.followUp) {
+    // Une relance en retard mais inchangée ne bloque pas le reste de la fiche.
+    if (!isCalendarDate(followUp)) {
+      errors.followUp = "Cette date n'existe pas.";
+    } else if (followUp < todayInParis()) {
+      errors.followUp = "La date de relance est déjà passée.";
+    }
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   const saved = await saveContact({
     id,
@@ -121,20 +143,20 @@ export async function updateContact(
     email,
     phone: optional(input.phone),
     stage,
+    followUp,
   });
   return saved ? { ok: true } : { ok: false, errors: { form: CONTACT_GONE } };
-}
-
-export async function removeContact(id: number): Promise<void> {
-  await deleteContact(id);
 }
 
 /** `from` est l'étape affichée : un double clic n'avance donc qu'une fois. */
 export async function advanceContact(id: number, from: string): Promise<void> {
   const to = isStageKey(from) ? nextStage(from) : null;
-  if (to) await moveContact(id, from, to);
+  if (!to) return;
+  const keepFollowUp = isOpen({ stage: to, lost: false });
+  await moveContact(id, from, to, { keepFollowUp });
 }
 
+/** Sa relance est effacée. */
 export async function loseContact(id: number): Promise<void> {
   const contact = await getContact(String(id));
   if (contact && isOpen(contact)) await setContactLost(id, true);
@@ -143,4 +165,8 @@ export async function loseContact(id: number): Promise<void> {
 /** Le contact revient à l'étape où il était avant d'être perdu. */
 export async function reopenContact(id: number): Promise<void> {
   await setContactLost(id, false);
+}
+
+export async function removeContact(id: number): Promise<void> {
+  await deleteContact(id);
 }

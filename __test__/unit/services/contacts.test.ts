@@ -11,6 +11,8 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "simple-pipeline-"));
   vi.stubEnv("DATABASE_URL", `file:${join(dir, "test.db")}`);
   vi.stubEnv("DATABASE_AUTH_TOKEN", "");
+  // Midi à Paris, le 23/12/2026.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T11:00:00Z") });
   vi.resetModules();
   service = await import("@/services/contacts");
 });
@@ -18,6 +20,7 @@ beforeEach(async () => {
 afterEach(async () => {
   const { getDatabase } = await import("@/data/client");
   getDatabase().close();
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -39,6 +42,7 @@ test("un contact avec un nom et une entreprise est enregistré", async () => {
       phone: null,
       stage: "to_contact",
       lost: false,
+      followUp: null,
     },
   ]);
 });
@@ -141,6 +145,7 @@ test("la fiche complétée est enregistrée, sans espaces superflus", async () =
     phone: "01 99 00 12 34",
     stage: "to_contact",
     lost: false,
+    followUp: null,
   });
 });
 
@@ -305,4 +310,111 @@ test("un contact « Perdu » garde son étape, mais sa fiche reste modifiable", 
     stage: "to_contact",
     lost: true,
   });
+});
+
+test.each(["2026-12-23", "2026-12-28"])(
+  "une relance du jour ou à venir est enregistrée : %s",
+  async (followUp) => {
+    const id = await addCamille();
+    expect(await service.updateContact(id, { ...fiche, followUp })).toEqual({
+      ok: true,
+    });
+    expect(await camille(id)).toMatchObject({ followUp });
+  },
+);
+
+test.each([
+  ["2026-12-22", "La date de relance est déjà passée."],
+  ["2026-02-30", "Cette date n'existe pas."],
+  ["demain", "Cette date n'existe pas."],
+])("la relance %s est refusée et rien ne change", async (followUp, message) => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, followUp: "2026-12-28" });
+  expect(
+    await service.updateContact(id, { ...fiche, name: "Autre", followUp }),
+  ).toEqual({ ok: false, errors: { followUp: message } });
+  expect(await camille(id)).toMatchObject({
+    name: "Camille",
+    followUp: "2026-12-28",
+  });
+});
+
+test("une date vide efface la relance, une date absente la garde", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, followUp: "2026-12-28" });
+  await service.updateContact(id, fiche);
+  expect(await camille(id)).toMatchObject({ followUp: "2026-12-28" });
+  await service.updateContact(id, { ...fiche, followUp: "" });
+  expect(await camille(id)).toMatchObject({ followUp: null });
+});
+
+test("une relance en retard n'empêche pas de modifier le reste de la fiche", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, followUp: "2026-12-28" });
+  vi.setSystemTime(new Date("2026-12-30T11:00:00Z"));
+  expect(
+    await service.updateContact(id, {
+      ...fiche,
+      name: "Alix",
+      followUp: "2026-12-28",
+    }),
+  ).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject({
+    name: "Alix",
+    followUp: "2026-12-28",
+  });
+});
+
+test("avancer garde la relance, sauf en arrivant à « Signé »", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, {
+    ...fiche,
+    stage: "meeting",
+    followUp: "2026-12-28",
+  });
+  await service.advanceContact(id, "meeting");
+  expect(await camille(id)).toMatchObject({
+    stage: "proposal",
+    followUp: "2026-12-28",
+  });
+  await service.advanceContact(id, "proposal");
+  expect(await camille(id)).toMatchObject({ stage: "signed", followUp: null });
+});
+
+test("choisir « Signé » dans la fiche efface la relance", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, followUp: "2026-12-28" });
+  expect(
+    await service.updateContact(id, {
+      ...fiche,
+      stage: "signed",
+      followUp: "2026-12-28",
+    }),
+  ).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject({ stage: "signed", followUp: null });
+});
+
+test("perdre un contact efface sa relance, le rouvrir ne la rétablit pas", async () => {
+  const id = await addCamille();
+  await service.updateContact(id, { ...fiche, followUp: "2026-12-28" });
+  await service.loseContact(id);
+  expect(await camille(id)).toMatchObject({ lost: true, followUp: null });
+  await service.reopenContact(id);
+  expect(await camille(id)).toMatchObject({ lost: false, followUp: null });
+});
+
+test("un contact « Signé » ou « Perdu » refuse une relance", async () => {
+  const refused = {
+    ok: false,
+    errors: { followUp: "Un contact signé ou perdu n'a pas de relance." },
+  };
+  const id = await addCamille();
+  await service.loseContact(id);
+  const input = { ...fiche, followUp: "2026-12-28" };
+  expect(await service.updateContact(id, input)).toEqual(refused);
+
+  await service.reopenContact(id);
+  await service.updateContact(id, { ...fiche, stage: "signed" });
+  expect(await service.updateContact(id, input)).toEqual(refused);
+  expect(await camille(id)).toMatchObject({ followUp: null });
 });

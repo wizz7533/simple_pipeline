@@ -106,7 +106,26 @@ function EditForm({ id, initialValues }: EditContactFormProps) {
             )}
           </div>
         )}
+        {values.followUp !== undefined && (
+          <TextField
+            id={fieldId("follow-up")}
+            name="followUp"
+            label="Relance (facultatif)"
+            type="date"
+            className="font-mono"
+            defaultValue={values.followUp}
+            error={errors?.followUp}
+            autoFocus={Boolean(
+              errors?.followUp && !errors.name && !errors.email,
+            )}
+          />
+        )}
       </div>
+      {values.followUp === undefined && (
+        <p className="text-sm text-muted-foreground">
+          Un contact signé ou perdu n&apos;a pas de relance.
+        </p>
+      )}
       {errors?.form && (
         <p role="alert" className="text-sm text-destructive">
           {errors.form}

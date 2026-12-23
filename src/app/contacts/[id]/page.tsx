@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { getContact } from "@/services/contacts";
+import { isOpen } from "@/services/stages";
 import { EditContactForm } from "./edit-contact-form";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ async function ContactDetails({
           email: contact.email ?? "",
           phone: contact.phone ?? "",
           stage: contact.lost ? undefined : contact.stage,
+          followUp: isOpen(contact) ? (contact.followUp ?? "") : undefined,
         }}
       />
     </>

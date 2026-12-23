@@ -178,6 +178,13 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
               error="L'email n'est pas valide."
             />
             <TextField
+              id={id("field-date")}
+              label="Relance (facultatif)"
+              type="date"
+              defaultValue="2026-12-28"
+              className="font-mono"
+            />
+            <TextField
               id={id("field-disabled")}
               label="Indisponible"
               defaultValue="Atelier Modèle"

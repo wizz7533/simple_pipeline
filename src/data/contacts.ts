@@ -10,9 +10,11 @@ export type ContactRow = {
   phone: string | null;
   stage: string;
   lost: boolean;
+  /** AAAA-MM-JJ */
+  followUp: string | null;
 };
 
-const COLUMNS = "id, name, company, email, phone, stage, lost";
+const COLUMNS = "id, name, company, email, phone, stage, lost, follow_up";
 
 function toContact({
   id,
@@ -22,6 +24,7 @@ function toContact({
   phone,
   stage,
   lost,
+  follow_up: followUp,
 }: Row): ContactRow {
   return {
     id: Number(id),
@@ -31,6 +34,7 @@ function toContact({
     phone: phone === null ? null : String(phone),
     stage: String(stage),
     lost: Number(lost) === 1,
+    followUp: followUp === null ? null : String(followUp),
   };
 }
 
@@ -75,13 +79,16 @@ export async function saveContact(
 ): Promise<boolean> {
   await ensureSchema(database);
   const { rowsAffected } = await database.execute({
-    sql: "update contacts set name = ?, company = ?, email = ?, phone = ?, stage = ? where id = ?",
+    sql: `update contacts
+      set name = ?, company = ?, email = ?, phone = ?, stage = ?, follow_up = ?
+      where id = ?`,
     args: [
       contact.name,
       contact.company,
       contact.email,
       contact.phone,
       contact.stage,
+      contact.followUp,
       contact.id,
     ],
   });
@@ -93,15 +100,19 @@ export async function moveContact(
   id: number,
   from: string,
   to: string,
+  { keepFollowUp }: { keepFollowUp: boolean },
   database: Client = getDatabase(),
 ): Promise<void> {
   await ensureSchema(database);
   await database.execute({
-    sql: "update contacts set stage = ? where id = ? and stage = ? and lost = 0",
-    args: [to, id, from],
+    sql: `update contacts
+      set stage = ?, follow_up = case when ? then follow_up end
+      where id = ? and stage = ? and lost = 0`,
+    args: [to, keepFollowUp ? 1 : 0, id, from],
   });
 }
 
+/** Efface aussi la relance. */
 export async function setContactLost(
   id: number,
   lost: boolean,
@@ -109,7 +120,7 @@ export async function setContactLost(
 ): Promise<void> {
   await ensureSchema(database);
   await database.execute({
-    sql: "update contacts set lost = ? where id = ?",
+    sql: "update contacts set lost = ?, follow_up = null where id = ?",
     args: [lost ? 1 : 0, id],
   });
 }

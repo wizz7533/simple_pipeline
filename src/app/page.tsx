@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { ContactCard } from "@/components/contact-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { type Contact, getContacts } from "@/services/contacts";
+import { describeFollowUp } from "@/services/follow-ups";
 import { describeStage, isOpen } from "@/services/stages";
 import {
   advanceContactAction,
@@ -60,6 +61,9 @@ async function ContactList() {
             email={contact.email ?? undefined}
             phone={contact.phone ?? undefined}
             stage={describeStage(contact)}
+            followUp={
+              contact.followUp ? describeFollowUp(contact.followUp) : undefined
+            }
           >
             <StageButtons contact={contact} />
             <Link

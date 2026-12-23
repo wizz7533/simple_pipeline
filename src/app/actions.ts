@@ -28,6 +28,8 @@ export type EditContactState = {
     phone: string;
     /** Absente pour un contact perdu, dont l'étape ne change pas. */
     stage?: string;
+    /** Absente pour un contact signé ou perdu, qui ne se relance pas. */
+    followUp?: string;
   };
   errors?: UpdateContactErrors;
 };
@@ -65,6 +67,9 @@ export async function updateContactAction(
     email: readText(formData, "email"),
     phone: readText(formData, "phone"),
     stage: formData.has("stage") ? readText(formData, "stage") : undefined,
+    followUp: formData.has("followUp")
+      ? readText(formData, "followUp")
+      : undefined,
   };
 
   const result = await updateContact(id, values);
