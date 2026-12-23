@@ -21,6 +21,7 @@ const stageItems = STAGES.map(({ key, label }) => ({ value: key, label }));
 
 type EditContactFormProps = {
   id: number;
+  version: number;
   initialValues: EditContactState["values"];
 };
 
@@ -31,12 +32,12 @@ export function EditContactForm(props: EditContactFormProps) {
   return <EditForm key={bfcacheId} {...props} />;
 }
 
-function EditForm({ id, initialValues }: EditContactFormProps) {
+function EditForm({ id, version, initialValues }: EditContactFormProps) {
   // Uniques dans la page, où les fiches quittées restent présentes mais cachées.
   const fieldId = (name: string) => `contact-${id}-${name}`;
   const [{ attempt, values, errors }, action, pending] = useActionState(
     updateContactAction.bind(null, id),
-    { attempt: 0, values: initialValues },
+    { attempt: 0, version, values: initialValues },
   );
 
   return (
@@ -77,7 +78,12 @@ function EditForm({ id, initialValues }: EditContactFormProps) {
         {values.stage !== undefined && (
           <div className="flex flex-col gap-2">
             <Label htmlFor={fieldId("stage")}>Étape</Label>
-            <Select name="stage" defaultValue={values.stage} items={stageItems}>
+            <Select
+              name="stage"
+              // Vide si l'étape en base est inconnue : il faut en choisir une.
+              defaultValue={values.stage || null}
+              items={stageItems}
+            >
               <SelectTrigger
                 id={fieldId("stage")}
                 className="w-full"
@@ -86,7 +92,7 @@ function EditForm({ id, initialValues }: EditContactFormProps) {
                   errors?.stage ? fieldId("stage-error") : undefined
                 }
               >
-                <SelectValue />
+                <SelectValue placeholder="Choisir une étape" />
               </SelectTrigger>
               <SelectContent>
                 {stageItems.map(({ value, label }) => (

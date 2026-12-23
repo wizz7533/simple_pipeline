@@ -35,12 +35,13 @@ async function ContactDetails({
       <h1 className="text-3xl font-semibold">Fiche du contact</h1>
       <EditContactForm
         id={contact.id}
+        version={contact.version}
         initialValues={{
           name: contact.name,
           company: contact.company ?? "",
           email: contact.email ?? "",
           phone: contact.phone ?? "",
-          stage: contact.lost ? undefined : contact.stage,
+          stage: contact.lost ? undefined : (contact.stage ?? ""),
           followUp: isOpen(contact) ? (contact.followUp ?? "") : undefined,
         }}
       />

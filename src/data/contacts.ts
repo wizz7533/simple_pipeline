@@ -12,9 +12,11 @@ export type ContactRow = {
   lost: boolean;
   /** AAAA-MM-JJ */
   followUp: string | null;
+  /** Augmente à chaque modification. */
+  version: number;
 };
 
-const COLUMNS = "id, name, company, email, phone, stage, lost, follow_up";
+const COLUMNS = "id, name, company, email, phone, stage, lost, follow_up, version";
 
 function toContact({
   id,
@@ -25,6 +27,7 @@ function toContact({
   stage,
   lost,
   follow_up: followUp,
+  version,
 }: Row): ContactRow {
   return {
     id: Number(id),
@@ -35,6 +38,7 @@ function toContact({
     stage: String(stage),
     lost: Number(lost) === 1,
     followUp: followUp === null ? null : String(followUp),
+    version: Number(version),
   };
 }
 
@@ -86,7 +90,7 @@ export async function findContact(
   return rows.length > 0 ? toContact(rows[0]) : null;
 }
 
-/** Renvoie `false` si le contact n'existe pas. */
+/** Renvoie `false` si le contact n'existe plus ou n'est plus à cette version. */
 export async function saveContact(
   contact: Omit<ContactRow, "lost">,
   database: Client = getDatabase(),
@@ -94,8 +98,9 @@ export async function saveContact(
   await ensureSchema(database);
   const { rowsAffected } = await database.execute({
     sql: `update contacts
-      set name = ?, company = ?, email = ?, phone = ?, stage = ?, follow_up = ?
-      where id = ?`,
+      set name = ?, company = ?, email = ?, phone = ?, stage = ?, follow_up = ?,
+        version = version + 1
+      where id = ? and version = ?`,
     args: [
       contact.name,
       contact.company,
@@ -104,6 +109,7 @@ export async function saveContact(
       contact.stage,
       contact.followUp,
       contact.id,
+      contact.version,
     ],
   });
   return rowsAffected > 0;
@@ -120,7 +126,8 @@ export async function moveContact(
   await ensureSchema(database);
   await database.execute({
     sql: `update contacts
-      set stage = ?, follow_up = case when ? then follow_up end
+      set stage = ?, follow_up = case when ? then follow_up end,
+        version = version + 1
       where id = ? and stage = ? and lost = 0`,
     args: [to, keepFollowUp ? 1 : 0, id, from],
   });
@@ -135,7 +142,8 @@ export async function replaceFollowUp(
 ): Promise<void> {
   await ensureSchema(database);
   await database.execute({
-    sql: "update contacts set follow_up = ? where id = ? and follow_up = ?",
+    sql: `update contacts set follow_up = ?, version = version + 1
+      where id = ? and follow_up = ?`,
     args: [to, id, from],
   });
 }
@@ -148,7 +156,9 @@ export async function setContactLost(
 ): Promise<void> {
   await ensureSchema(database);
   await database.execute({
-    sql: "update contacts set lost = ?, follow_up = null where id = ?",
+    sql: `update contacts
+      set lost = ?, follow_up = null, version = version + 1
+      where id = ?`,
     args: [lost ? 1 : 0, id],
   });
 }

@@ -22,6 +22,8 @@ export type ContactFormState = {
 
 export type EditContactState = {
   attempt: number;
+  /** Celle du contact à l'ouverture de la fiche. */
+  version: number;
   values: {
     name: string;
     company: string;
@@ -79,9 +81,15 @@ export async function updateContactAction(
       : undefined,
   };
 
-  const result = await updateContact(id, values);
+  const { version } = previous;
+  const result = await updateContact(id, version, values);
   if (!result.ok) {
-    return { attempt: previous.attempt + 1, values, errors: result.errors };
+    return {
+      attempt: previous.attempt + 1,
+      version,
+      values,
+      errors: result.errors,
+    };
   }
 
   // Efface les pages gardées par le navigateur, dont les valeurs sont périmées.

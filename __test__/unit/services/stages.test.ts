@@ -37,3 +37,12 @@ test("un contact perdu s'affiche « Perdu », à la position qu'il avait", () =>
     lost: true,
   });
 });
+
+test("une étape inconnue s'affiche comme telle, sans position", () => {
+  expect(describeStage({ stage: null, lost: false })).toEqual({
+    label: "Étape inconnue",
+    position: 0,
+    total: 5,
+    lost: false,
+  });
+});
