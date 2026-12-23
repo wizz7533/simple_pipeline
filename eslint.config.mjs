@@ -35,6 +35,44 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["src/services/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            // Répété ici : ce bloc remplace la règle générale au lieu de s'y ajouter.
+            databasePackages,
+            {
+              regex: "^(react|react-dom|next)(/|$)",
+              message: "Le service ne dépend ni de React ni de Next.js.",
+            },
+            {
+              regex: "^(@|\\.\\.?(/.*)?)/(app|components)(/|$)",
+              message: "Le service ne dépend pas de la présentation.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/data/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(@|\\.\\.?(/.*)?)/(services|app|components)(/|$)",
+              message: "La couche données ne dépend pas des couches du dessus.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
