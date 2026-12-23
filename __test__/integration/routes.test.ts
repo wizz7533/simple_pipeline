@@ -21,18 +21,27 @@ afterAll(async () => {
 
 const get = (path: string) => fetch(`${server!.url}${path}`);
 
-test("/ affiche le titre", async () => {
-  const response = await get("/");
-  expect(response.status).toBe(200);
-  expect(await response.text()).toMatch(/<h1[^>]*>simple_pipeline<\/h1>/);
-});
-
+// En premier : les autres routes qui lisent la base créeraient le fichier.
 test("/exemple interroge la base à la requête", async () => {
   expect(existsSync(file)).toBe(false);
   const response = await get("/exemple");
   expect(response.status).toBe(200);
   expect(await response.text()).toMatch(/SQLite 3\.\d+/);
   expect(existsSync(file)).toBe(true);
+});
+
+test("/ affiche le titre", async () => {
+  const response = await get("/");
+  expect(response.status).toBe(200);
+  expect(await response.text()).toMatch(/<h1[^>]*>simple_pipeline<\/h1>/);
+});
+
+test("/design-system affiche les versions claire et sombre", async () => {
+  const response = await get("/design-system");
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toMatch(/<section[^>]*class="light /);
+  expect(html).toMatch(/<section[^>]*class="dark /);
 });
 
 test("une route inconnue renvoie une 404", async () => {
