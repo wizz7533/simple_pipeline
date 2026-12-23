@@ -43,6 +43,7 @@ test("les contacts sont conservés après réouverture de la base", async () => 
       stage: "to_contact",
       lost: false,
       followUp: null,
+      version: 1,
     },
   ]);
 });
@@ -111,13 +112,14 @@ test("une base du lot 1 est migrée : ses contacts sont à la première étape",
       phone: null,
       lost: false,
       followUp: null,
+      version: 1,
     },
   ]);
 
   // À la réouverture, les migrations déjà faites ne sont pas rejouées.
   const phone = "01 99 00 12 34";
   await saveContact(
-    { ...camille, email: null, phone, followUp: null },
+    { ...camille, email: null, phone, followUp: null, version: 1 },
     database,
   );
   database.close();
@@ -129,4 +131,17 @@ test("des premières requêtes simultanées ne migrent qu'une fois", async () =>
   expect(
     await Promise.all([listContacts(database), listContacts(database)]),
   ).toEqual([[], []]);
+});
+
+test("une version dépassée n'écrase pas le contact", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
+  const [opened] = await listContacts(database);
+  expect(await saveContact({ ...opened, name: "Alix" }, database)).toBe(true);
+  expect(await saveContact({ ...opened, name: "Périmé" }, database)).toBe(false);
+  expect(await listContacts(database)).toMatchObject([
+    { name: "Alix", version: opened.version + 1 },
+  ]);
 });

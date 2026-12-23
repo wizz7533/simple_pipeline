@@ -231,6 +231,15 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
               <Button>Rouvrir</Button>
             </ContactCard>
             <ContactCard
+              name="Noa Témoin"
+              company="Étape inconnue en base"
+              stage={{
+                label: "Étape inconnue",
+                position: 0,
+                total: stages.length,
+              }}
+            />
+            <ContactCard
               name="Camille Exemple"
               company="Atelier Modèle"
               email="camille@example.com"

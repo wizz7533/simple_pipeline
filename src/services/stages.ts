@@ -9,8 +9,11 @@ export const STAGES = [
 
 export type StageKey = (typeof STAGES)[number]["key"];
 
-/** « Perdu » n'est pas une étape : le contact garde la sienne, pour y revenir. */
-export type Progress = { stage: StageKey; lost: boolean };
+/**
+ * « Perdu » n'est pas une étape : le contact garde la sienne, pour y revenir.
+ * `stage` est `null` si l'étape lue en base n'existe pas dans `STAGES`.
+ */
+export type Progress = { stage: StageKey | null; lost: boolean };
 
 export function isStageKey(value: string): value is StageKey {
   return STAGES.some(({ key }) => key === value);
@@ -29,7 +32,8 @@ export function nextStage(stage: StageKey): StageKey | null {
 export function describeStage({ stage, lost }: Progress) {
   const index = STAGES.findIndex(({ key }) => key === stage);
   return {
-    label: lost ? "Perdu" : STAGES[index].label,
+    label: lost ? "Perdu" : (STAGES[index]?.label ?? "Étape inconnue"),
+    /** 0 pour une étape inconnue. */
     position: index + 1,
     total: STAGES.length,
     lost,

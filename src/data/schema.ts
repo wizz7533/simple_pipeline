@@ -20,6 +20,7 @@ const migrations: string[][] = [
     "alter table contacts add column lost integer not null default 0",
   ],
   ["alter table contacts add column follow_up text"],
+  ["alter table contacts add column version integer not null default 1"],
 ];
 
 const ready = new WeakMap<Client, Promise<void>>();

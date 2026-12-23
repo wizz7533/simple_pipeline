@@ -27,6 +27,8 @@ export type Contact = Progress & {
   phone: string | null;
   /** AAAA-MM-JJ, toujours vide pour un contact signé ou perdu. */
   followUp: string | null;
+  /** À rendre à `updateContact`, pour ne pas écraser un autre changement. */
+  version: number;
 };
 
 export type AddContactResult =
@@ -47,6 +49,8 @@ export type UpdateContactErrors = {
 
 const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
+const CONTACT_CHANGED =
+  "Ce contact a été modifié entre-temps. Recharge la page pour voir sa fiche à jour.";
 const DATE_UNKNOWN = "Cette date n'existe pas.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
@@ -54,9 +58,8 @@ const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function toContact(row: ContactRow): Contact {
-  const { stage } = row;
-  if (!isStageKey(stage)) throw new Error(`Étape inconnue en base : ${stage}`);
-  return { ...row, stage };
+  // Une étape inconnue ne doit pas empêcher d'afficher les autres contacts.
+  return { ...row, stage: isStageKey(row.stage) ? row.stage : null };
 }
 
 function optional(value: string): string | null {
@@ -89,8 +92,10 @@ export async function getContact(id: string): Promise<Contact | null> {
   return row && toContact(row);
 }
 
+/** `version` est celle de la fiche affichée : si le contact a changé depuis, rien n'est écrit. */
 export async function updateContact(
   id: number,
+  version: number,
   input: {
     name: string;
     company: string;
@@ -102,8 +107,12 @@ export async function updateContact(
     followUp?: string;
   },
 ): Promise<UpdateContactResult> {
-  const contact = await getContact(String(id));
-  if (!contact) return { ok: false, errors: { form: CONTACT_GONE } };
+  const row = await findContact(id);
+  if (!row) return { ok: false, errors: { form: CONTACT_GONE } };
+  if (row.version !== version) {
+    return { ok: false, errors: { form: CONTACT_CHANGED } };
+  }
+  const contact = toContact(row);
 
   const name = input.name.trim();
   const email = optional(input.email);
@@ -113,7 +122,9 @@ export async function updateContact(
 
   let { stage } = contact;
   if (input.stage !== undefined && input.stage !== stage) {
-    if (!isStageKey(input.stage)) {
+    if (!input.stage) {
+      errors.stage = "Choisis une étape.";
+    } else if (!isStageKey(input.stage)) {
       errors.stage = "Cette étape n'existe pas.";
     } else if (contact.lost) {
       errors.stage = "Rouvre ce contact avant de changer son étape.";
@@ -145,10 +156,14 @@ export async function updateContact(
     company: optional(input.company),
     email,
     phone: optional(input.phone),
-    stage,
+    stage: stage ?? row.stage,
     followUp,
+    version,
   });
-  return saved ? { ok: true } : { ok: false, errors: { form: CONTACT_GONE } };
+  // Modifié ou supprimé entre la lecture et l'écriture.
+  return saved
+    ? { ok: true }
+    : { ok: false, errors: { form: CONTACT_CHANGED } };
 }
 
 /** `from` est l'étape affichée : un double clic n'avance donc qu'une fois. */

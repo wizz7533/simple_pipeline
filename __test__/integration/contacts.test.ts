@@ -6,6 +6,7 @@ import { getDatabase } from "@/data/client";
 import {
   addContact,
   advanceContact,
+  getContact,
   updateContact,
 } from "@/services/contacts";
 import { todayInParis } from "@/services/follow-ups";
@@ -67,7 +68,7 @@ test.each(["999", "abc"])(
 
 test("la relance s'affiche sur la carte", async () => {
   expect(
-    await updateContact(1, {
+    await updateContact(1, (await getContact("1"))!.version, {
       name: "Camille Exemple",
       company: "",
       email: "",
@@ -79,7 +80,7 @@ test("la relance s'affiche sur la carte", async () => {
 });
 
 test("une relance du jour est listée en haut de l'accueil", async () => {
-  await updateContact(1, {
+  await updateContact(1, (await getContact("1"))!.version, {
     name: "Camille Exemple",
     company: "",
     email: "",

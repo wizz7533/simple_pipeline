@@ -36,7 +36,11 @@ export function ContactCard({
       {stage && (
         <div
           role="img"
-          aria-label={`Étape ${stage.position} sur ${stage.total}`}
+          aria-label={
+            stage.position > 0
+              ? `Étape ${stage.position} sur ${stage.total}`
+              : "Étape inconnue"
+          }
           className="my-2.5 flex gap-0.75"
         >
           {Array.from({ length: stage.total }, (_, index) => (

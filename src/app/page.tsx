@@ -148,9 +148,11 @@ function StageButtons({ contact }: { contact: Contact }) {
 
   return (
     <>
-      <form action={advanceContactAction.bind(null, id, stage)}>
-        <Button type="submit">Étape suivante</Button>
-      </form>
+      {stage && (
+        <form action={advanceContactAction.bind(null, id, stage)}>
+          <Button type="submit">Étape suivante</Button>
+        </form>
+      )}
       <form action={loseContactAction.bind(null, id)}>
         <Button type="submit" variant="outline">
           Marquer perdu
