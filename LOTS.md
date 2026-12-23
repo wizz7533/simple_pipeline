@@ -1,0 +1,61 @@
+# Pipeline en 5 lots, du contact à la relance
+
+Chaque lot va de l'écran à la base et se livre seul, dans l'ordre. Les tests du service sont écrits avant le code.
+
+## Lot 1 : Ajouter un contact
+Livré : `04a120f`.
+
+Sur l'accueil, je saisis un nom et, si je veux, une entreprise. Je valide et le contact apparaît en tête de liste. Un bouton « Supprimer le contact » permet de le retirer.
+- Étant donné une liste vide, quand j'ouvre l'accueil, alors un message m'invite à ajouter un premier contact.
+- Étant donné un nom rempli, quand je valide, alors le contact apparaît en tête de liste.
+- Étant donné un nom vide ou fait d'espaces, quand je valide, alors une erreur s'affiche sous le champ et rien n'est enregistré.
+- Étant donné un contact enregistré, quand l'app redémarre, alors il est toujours dans la liste.
+- Étant donné un contact dans la liste, quand je clique sur « Supprimer le contact » et que je confirme, alors il disparaît définitivement ; si j'annule, rien ne change.
+
+## Lot 2 : Compléter la fiche d'un contact
+Livré : `1d902f6`.
+
+Depuis la liste, j'ouvre un contact. J'ajoute son email et son téléphone, ou je corrige son nom et son entreprise. J'enregistre et la carte est à jour.
+- Étant donné un contact sans coordonnées, quand j'enregistre un email et un téléphone, alors sa carte les affiche.
+- Étant donné un email mal formé, quand j'enregistre, alors une erreur s'affiche et l'ancienne fiche est conservée.
+- Étant donné un téléphone déjà rempli, quand je le vide et j'enregistre, alors il disparaît de la carte.
+- Étant donné un contact qui n'existe pas, quand j'ouvre son adresse, alors un message m'indique qu'il n'existe pas et me propose de le créer ou de revenir à l'accueil.
+
+## Lot 3 : Faire avancer un contact d'étape en étape
+Livré : `1f36583`.
+
+Chaque carte montre l'étape du contact : À contacter, Contacté, Rendez-vous, Proposition, Signé. Un bouton le passe à la suivante, et je peux corriger l'étape dans la fiche. À toute étape ouverte (avant « Signé »), je peux le marquer « Perdu », puis le rouvrir.
+- Étant donné un contact nouveau ou créé avant ce lot, quand j'ouvre la liste, alors il est à « À contacter ».
+- Étant donné un contact à une étape ouverte, quand je clique sur « Étape suivante », alors il passe à la suivante ; à « Signé », le bouton n'est plus proposé.
+- Étant donné un contact à n'importe quelle étape ouverte, quand je le marque « Perdu », alors il passe à « Perdu » et ne peut plus avancer.
+- Étant donné un contact « Perdu », quand je le rouvre, alors il revient à l'étape où il était avant d'être perdu.
+- Étant donné un changement d'étape, quand je redémarre l'app, alors l'étape est conservée.
+
+## Lot 4 : Planifier une relance
+Livré : `893cfa3`.
+
+Dans la fiche d'un contact, je choisis une date de relance. Elle s'affiche sur sa carte, et je peux la changer ou l'effacer. Un contact « Signé » ou « Perdu » ne se relance pas.
+- Étant donné un contact sans relance, quand je choisis une date future, alors elle s'affiche sur sa carte.
+- Étant donné une date passée, quand j'enregistre, alors une erreur s'affiche et rien ne change.
+- Étant donné une relance prévue, quand j'efface la date, alors la carte n'affiche plus de relance.
+- Étant donné un contact « Signé » ou « Perdu », quand j'ouvre sa fiche, alors je ne peux pas programmer de relance.
+- Étant donné une relance prévue, quand le contact passe à « Signé » ou « Perdu », alors sa relance est effacée.
+
+## Lot 5 : Relancer les contacts du jour
+Livré : `63910c1`.
+
+En haut de l'accueil, je vois qui relancer aujourd'hui, retards compris. Je contacte la personne, puis je marque la relance comme faite, avec une prochaine date si besoin.
+- Étant donné des relances en retard, du jour et à venir, quand j'ouvre l'accueil, alors seuls les retards et celles du jour sont listés, la plus ancienne en premier.
+- Étant donné une relance du jour, quand je la marque comme faite sans nouvelle date, alors le contact quitte cette liste et reste dans mes contacts.
+- Étant donné une relance du jour, quand je la marque comme faite avec une nouvelle date, alors la carte affiche cette date.
+- Étant donné aucune relance due, quand j'ouvre l'accueil, alors un message me dit que je suis à jour.
+- Étant donné qu'il est 0 h 30 à Paris, quand j'ouvre l'accueil, alors « aujourd'hui » est la date de Paris, même si le serveur est en UTC.
+
+## Hors de ces lots
+- Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.
+- Non demandés par `INTENT.md` : recherche, historique des appels.
+- Mise en ligne : à traiter à part. Sans authentification dans l'app, pas de vrais contacts en ligne tant que l'accès n'est pas protégé autrement.
+
+## Décisions validées
+- **Email et téléphone au lot 2 :** le lot 1 garde seulement le nom et l'entreprise, pour rester le plus petit.
+- **Relance effacée à « Signé » ou « Perdu » :** pour qu'aucun de ces contacts n'apparaisse dans les relances du jour. Rouvrir un contact « Perdu » ne rétablit pas l'ancienne date.
