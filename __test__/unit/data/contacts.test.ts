@@ -9,7 +9,9 @@ import {
   findContact,
   insertContact,
   listContacts,
+  listContactsToFollowUp,
   moveContact,
+  replaceFollowUp,
   saveContact,
   setContactLost,
 } from "@/data/contacts";
@@ -250,4 +252,37 @@ test.each<[string, () => Promise<void>]>([
   await insertWithFollowUp("2026-12-28");
   await change();
   expect(await findContact(1, database)).toMatchObject({ followUp: null });
+});
+
+test("seules les relances prévues au plus tard à la date donnée sont lues, dans l'ordre", async () => {
+  const planned: [string, string | null][] = [
+    ["Du jour", "2026-12-23"],
+    ["À venir", "2026-12-24"],
+    ["Sans relance", null],
+    ["En retard", "2026-11-30"],
+    ["Du jour aussi", "2026-12-23"],
+  ];
+  for (const [index, [name, followUp]] of planned.entries()) {
+    await insertContact({ name, company: null, stage: "to_contact" }, database);
+    const contact = (await findContact(index + 1, database))!;
+    await saveContact({ ...contact, followUp }, database);
+  }
+  const due = await listContactsToFollowUp("2026-12-23", database);
+  expect(due.map(({ name }) => name)).toEqual([
+    "En retard",
+    "Du jour",
+    "Du jour aussi",
+  ]);
+});
+
+test("une relance n'est remplacée que si elle n'a pas changé", async () => {
+  await insertWithFollowUp("2026-12-28");
+  await replaceFollowUp(1, "2026-12-20", null, database);
+  expect(await findContact(1, database)).toMatchObject({
+    followUp: "2026-12-28",
+  });
+  await replaceFollowUp(1, "2026-12-28", "2027-01-04", database);
+  expect(await findContact(1, database)).toMatchObject({
+    followUp: "2027-01-04",
+  });
 });

@@ -200,3 +200,49 @@ test("une fiche envoyée sans champ de relance garde la relance", async () => {
     { name: "Alix", followUp: "2099-12-28" },
   ]);
 });
+
+/** Ajoute un contact à relancer le 28/12/2099. */
+async function addPlanned(): Promise<number> {
+  const { contact } = await openCard();
+  await service.updateContact(contact.id, contact.version, {
+    ...plannedValues,
+    followUp: "2099-12-28",
+  });
+  return contact.id;
+}
+
+test("une relance faite vide le champ et rafraîchit la liste", async () => {
+  const id = await addPlanned();
+  expect(
+    await actions.completeFollowUpAction(
+      id,
+      "2099-12-28",
+      { attempt: 0, next: "" },
+      form({ next: "2100-01-04" }),
+    ),
+  ).toEqual({ attempt: 1, next: "" });
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2100-01-04" },
+  ]);
+});
+
+test("une prochaine date refusée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
+  const id = await addPlanned();
+  expect(
+    await actions.completeFollowUpAction(
+      id,
+      "2099-12-28",
+      { attempt: 0, next: "" },
+      form({ next: "2020-01-01" }),
+    ),
+  ).toEqual({
+    attempt: 1,
+    next: "2020-01-01",
+    errors: { next: "Choisis une date après aujourd'hui." },
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
+});

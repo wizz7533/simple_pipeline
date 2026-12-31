@@ -45,11 +45,11 @@ Dans la fiche d'un contact, je choisis une date de relance. Elle s'affiche sur s
 Livré : `63910c1`.
 
 En haut de l'accueil, je vois qui relancer aujourd'hui, retards compris. Je contacte la personne, puis je marque la relance comme faite, avec une prochaine date si besoin.
-- [ ] Étant donné des relances en retard, du jour et à venir, quand j'ouvre l'accueil, alors seuls les retards et celles du jour sont listés, la plus ancienne en premier.
-- [ ] Étant donné une relance du jour, quand je la marque comme faite sans nouvelle date, alors le contact quitte cette liste et reste dans mes contacts.
-- [ ] Étant donné une relance du jour, quand je la marque comme faite avec une nouvelle date, alors la carte affiche cette date.
-- [ ] Étant donné aucune relance due, quand j'ouvre l'accueil, alors un message me dit que je suis à jour.
-- [ ] Étant donné qu'il est 0 h 30 à Paris, quand j'ouvre l'accueil, alors « aujourd'hui » est la date de Paris, même si le serveur est en UTC.
+- [x] Étant donné des relances en retard, du jour et à venir, quand j'ouvre l'accueil, alors seuls les retards et celles du jour sont listés, la plus ancienne en premier.
+- [x] Étant donné une relance du jour, quand je la marque comme faite sans nouvelle date, alors le contact quitte cette liste et reste dans mes contacts.
+- [x] Étant donné une relance du jour, quand je la marque comme faite avec une nouvelle date, alors la carte affiche cette date.
+- [x] Étant donné aucune relance due, quand j'ouvre l'accueil, alors un message me dit que je suis à jour.
+- [x] Étant donné qu'il est 0 h 30 à Paris, quand j'ouvre l'accueil, alors « aujourd'hui » est la date de Paris, même si le serveur est en UTC.
 
 ## Hors de ces lots
 - Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.
