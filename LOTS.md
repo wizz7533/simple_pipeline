@@ -35,11 +35,11 @@ Chaque carte montre l'étape du contact : À contacter, Contacté, Rendez-vous, 
 Livré : `893cfa3`.
 
 Dans la fiche d'un contact, je choisis une date de relance. Elle s'affiche sur sa carte, et je peux la changer ou l'effacer. Un contact « Signé » ou « Perdu » ne se relance pas.
-- [ ] Étant donné un contact sans relance, quand je choisis une date future, alors elle s'affiche sur sa carte.
-- [ ] Étant donné une date passée, quand j'enregistre, alors une erreur s'affiche et rien ne change.
-- [ ] Étant donné une relance prévue, quand j'efface la date, alors la carte n'affiche plus de relance.
-- [ ] Étant donné un contact « Signé » ou « Perdu », quand j'ouvre sa fiche, alors je ne peux pas programmer de relance.
-- [ ] Étant donné une relance prévue, quand le contact passe à « Signé » ou « Perdu », alors sa relance est effacée.
+- [x] Étant donné un contact sans relance, quand je choisis une date future, alors elle s'affiche sur sa carte.
+- [x] Étant donné une date passée, quand j'enregistre, alors une erreur s'affiche et rien ne change.
+- [x] Étant donné une relance prévue, quand j'efface la date, alors la carte n'affiche plus de relance.
+- [x] Étant donné un contact « Signé » ou « Perdu », quand j'ouvre sa fiche, alors je ne peux pas programmer de relance.
+- [x] Étant donné une relance prévue, quand le contact passe à « Signé » ou « Perdu », alors sa relance est effacée.
 
 ## Lot 5 : Relancer les contacts du jour
 Livré : `63910c1`.

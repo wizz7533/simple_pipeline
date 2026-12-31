@@ -220,3 +220,34 @@ test("rouvrir un contact déjà ouvert ne change rien", async () => {
   await setContactLost(1, false, database);
   expect(await findContact(1, database)).toEqual(before);
 });
+
+/** Ajoute un contact, seul en base, avec une relance. */
+async function insertWithFollowUp(followUp: string) {
+  await insertContact(
+    { name: "Camille", company: null, stage: "proposal" },
+    database,
+  );
+  const contact = (await findContact(1, database))!;
+  await saveContact({ ...contact, followUp }, database);
+}
+
+test("une relance enregistrée est relue, puis effacée", async () => {
+  await insertWithFollowUp("2026-12-28");
+  const planned = (await findContact(1, database))!;
+  expect(planned.followUp).toBe("2026-12-28");
+  await saveContact({ ...planned, followUp: null }, database);
+  expect(await findContact(1, database)).toMatchObject({ followUp: null });
+});
+
+test.each<[string, () => Promise<void>]>([
+  ["perdre un contact", () => setContactLost(1, true, database)],
+  [
+    "l'avancer sans garder sa relance",
+    () =>
+      moveContact(1, "proposal", "signed", { keepFollowUp: false }, database),
+  ],
+])("%s efface sa relance en base", async (_, change) => {
+  await insertWithFollowUp("2026-12-28");
+  await change();
+  expect(await findContact(1, database)).toMatchObject({ followUp: null });
+});

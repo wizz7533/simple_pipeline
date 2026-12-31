@@ -144,3 +144,59 @@ test("avancer, perdre et rouvrir un contact rafraîchissent la liste", async () 
     expect(await service.getContacts()).toMatchObject([expected]);
   }
 });
+
+const plannedValues = {
+  name: "Camille",
+  company: "Atelier",
+  email: "",
+  phone: "",
+  stage: "to_contact",
+};
+
+test("une relance choisie dans la fiche est enregistrée", async () => {
+  const { contact, state } = await openCard();
+  await expect(
+    actions.updateContactAction(
+      contact.id,
+      state,
+      form({ ...plannedValues, followUp: "2099-12-28" }),
+    ),
+  ).rejects.toThrow("redirection vers /");
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
+});
+
+test("une relance passée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
+  const { contact, state } = await openCard();
+  const values = { ...plannedValues, followUp: "2020-01-01" };
+  expect(
+    await actions.updateContactAction(contact.id, state, form(values)),
+  ).toEqual({
+    attempt: 1,
+    version: contact.version,
+    values,
+    errors: { followUp: "La date de relance est déjà passée." },
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toEqual([contact]);
+});
+
+test("une fiche envoyée sans champ de relance garde la relance", async () => {
+  const { contact } = await openCard();
+  await service.updateContact(contact.id, contact.version, {
+    ...plannedValues,
+    followUp: "2099-12-28",
+  });
+  const [{ version }] = await service.getContacts();
+  await expect(
+    actions.updateContactAction(
+      contact.id,
+      { attempt: 0, version, values: plannedValues },
+      form({ ...plannedValues, name: "Alix" }),
+    ),
+  ).rejects.toThrow("redirection vers /");
+  expect(await service.getContacts()).toMatchObject([
+    { name: "Alix", followUp: "2099-12-28" },
+  ]);
+});
