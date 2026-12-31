@@ -41,6 +41,11 @@ Montre moi tes preuves:
 - Une fois tous les tests verts, ouvre la PR de dev vers main ( `gh pr create`) et donne moi le lien.
 - Dans le corps, les critères cochés, le test de chaque critère, la sortie rouge puis la sortie verte de `pnpm test`.
 
+## Clore l'issue
+- Vérifier MERGED.
+- cocher chaque case seulement si mon test est passé.
+- commenter la preuve puis fermer à la main.
+
 ## Nomenclature des commits
 - `feat(lot-N): <tire du lot>` : un lot.
 - `fix(lot-N): <ce qui est corrigé>` : une correction.
