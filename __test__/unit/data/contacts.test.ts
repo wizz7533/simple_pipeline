@@ -11,6 +11,7 @@ import {
   listContacts,
   listContactsToFollowUp,
   moveContact,
+  placeContact,
   replaceFollowUp,
   saveContact,
   setContactLost,
@@ -285,4 +286,29 @@ test("une relance n'est remplacée que si elle n'a pas changé", async () => {
   expect(await findContact(1, database)).toMatchObject({
     followUp: "2027-01-04",
   });
+});
+
+test("un contact placé change d'étape, d'état et de relance, sauf si sa version a changé", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
+  const place = {
+    id: 1,
+    version: 1,
+    stage: "proposal",
+    lost: true,
+    followUp: "2026-12-28",
+  };
+  expect(await placeContact(place, database)).toBe(true);
+  expect(await findContact(1, database)).toMatchObject({
+    ...place,
+    name: "Camille",
+    version: 2,
+  });
+
+  expect(await placeContact({ ...place, stage: "signed" }, database)).toBe(
+    false,
+  );
+  expect(await findContact(1, database)).toMatchObject({ stage: "proposal" });
 });

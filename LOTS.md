@@ -1,4 +1,4 @@
-# Pipeline en 6 lots, du contact à la relance
+# Pipeline en 7 lots, du contact à la relance
 
 Chaque lot va de l'écran à la base et se livre seul, dans l'ordre. Les tests du service sont écrits avant le code.
 
@@ -59,6 +59,17 @@ Une barre en haut mène à trois écrans. Aujourd'hui, l'accueil, liste les rela
 - [x] Étant donné des contacts à plusieurs étapes, quand j'ouvre Pipeline, alors chacun est dans sa colonne et le nombre est juste.
 - [x] Étant donné un contact ouvert, quand je clique sur « Étape suivante » dans Pipeline, alors il change de colonne.
 - [x] Étant donné un contact perdu, quand je le rouvre dans Pipeline, alors il revient dans la colonne de son étape.
+
+## Lot 7 : Glisser les contacts d'étape en étape, avec un nouveau design
+Le nouveau design de `maquette.html` arrive dans l'app : menu latéral, cartes allégées, une couleur par étape, thème clair ou sombre au choix. Dans Pipeline, je glisse une carte vers n'importe quelle étape ou vers « Perdu », et je peux annuler.
+- [x] Étant donné un contact, quand je glisse sa carte vers une autre étape, même en arrière, alors il y reste après rechargement.
+- [x] Étant donné un contact ouvert, quand je le dépose sur « Perdu », alors il rejoint les perdus sans relance.
+- [x] Étant donné un contact perdu, quand je le glisse vers une étape, alors il est rouvert à cette étape.
+- [x] Étant donné un déplacement, quand je clique sur « Annuler », alors l'étape et la relance d'avant reviennent.
+- [x] Étant donné un écran tactile ou un clavier, quand je déplace une carte, alors le résultat est le même.
+- [x] Étant donné un contact modifié ailleurs, quand je le déplace, alors rien n'est écrasé et un message me le dit.
+- [x] Étant donné des contacts dans une même étape, quand j'ouvre Pipeline, alors ils sont triés par date de relance, les plus urgents en haut.
+- [x] Étant donné le bouton de thème, quand je choisis clair ou sombre, alors toute l'app change et garde ce choix après rechargement.
 
 ## Hors de ces lots
 - Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.

@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Figtree } from "next/font/google";
+import { THEME_SCRIPT } from "@/components/theme";
 import "./globals.css";
+import { InlineScript } from "./inline-script";
 
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "600"],
-});
+const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "simple_pipeline",
@@ -23,9 +15,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${figtree.variable} h-full antialiased`}
+      // Le script ajoute la classe du thème avant React.
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col md:flex-row">
+        <InlineScript html={THEME_SCRIPT} />
+        {children}
+      </body>
     </html>
   );
 }

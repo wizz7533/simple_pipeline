@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { arrangePipeline } from "@/services/pipeline";
 
 let dir: string;
 let service: typeof import("@/services/contacts");
@@ -452,7 +453,7 @@ test("le pipeline range chaque contact dans la colonne de son étape", async () 
   await service.addContact({ name: "Sacha", company: "" });
   await service.addContact({ name: "Alix", company: "" });
 
-  const { columns, lost, unknown } = await service.getPipeline();
+  const { columns, lost, unknown } = arrangePipeline(await service.getContacts());
   expect(
     columns.map(({ key, label, contacts }) => [
       key,
@@ -474,12 +475,12 @@ test("dans le pipeline, un contact perdu est à part, puis revient à son étape
   const id = await addCamille();
   await update(id, { ...fiche, stage: "proposal" });
   await service.loseContact(id);
-  let pipeline = await service.getPipeline();
+  let pipeline = arrangePipeline(await service.getContacts());
   expect(pipeline.lost).toMatchObject([{ id, stage: "proposal" }]);
   expect(pipeline.columns.flatMap(({ contacts }) => contacts)).toEqual([]);
 
   await service.reopenContact(id);
-  pipeline = await service.getPipeline();
+  pipeline = arrangePipeline(await service.getContacts());
   expect(pipeline.lost).toEqual([]);
   expect(pipeline.columns[3].contacts).toMatchObject([{ id }]);
 });
@@ -636,12 +637,12 @@ test("une étape inconnue en base n'empêche pas d'afficher la liste", async () 
 
 test("dans le pipeline, une étape inconnue est signalée à part, sauf si le contact est perdu", async () => {
   const id = await addWithUnknownStage();
-  let pipeline = await service.getPipeline();
+  let pipeline = arrangePipeline(await service.getContacts());
   expect(pipeline.unknown).toMatchObject([{ id }]);
   expect(pipeline.columns.flatMap(({ contacts }) => contacts)).toEqual([]);
 
   await service.loseContact(id);
-  pipeline = await service.getPipeline();
+  pipeline = arrangePipeline(await service.getContacts());
   expect(pipeline.unknown).toEqual([]);
   expect(pipeline.lost).toMatchObject([{ id }]);
 });
@@ -665,4 +666,134 @@ test("un contact à l'étape inconnue peut être perdu, et sa fiche reste modifi
     stage: null,
     lost: true,
   });
+});
+
+async function addPlanned(followUp: string, stage = "meeting") {
+  const id = await addCamille();
+  await update(id, { ...fiche, stage, followUp });
+  return (await service.getContact(String(id)))!;
+}
+
+test("un contact se déplace vers toute étape, même en arrière, et garde sa relance", async () => {
+  const contact = await addPlanned("2026-12-28");
+  for (const stage of ["to_contact", "proposal"]) {
+    const { version } = (await service.getContact(String(contact.id)))!;
+    expect(
+      await service.moveContactTo(contact.id, version, stage),
+    ).toMatchObject({ ok: true });
+    expect(await service.getContact(String(contact.id))).toMatchObject({
+      stage,
+      lost: false,
+      followUp: "2026-12-28",
+    });
+  }
+});
+
+test.each([
+  ["signed", { stage: "signed", lost: false }],
+  ["lost", { stage: "meeting", lost: true }],
+])("déplacer vers %s efface la relance", async (target, expected) => {
+  const { id, version } = await addPlanned("2026-12-28");
+  await service.moveContactTo(id, version, target);
+  expect(await service.getContact(String(id))).toMatchObject({
+    ...expected,
+    followUp: null,
+  });
+});
+
+test("un contact perdu déplacé vers une étape est rouvert à cette étape", async () => {
+  const { id } = await addPlanned("2026-12-28");
+  await service.loseContact(id);
+  const { version } = (await service.getContact(String(id)))!;
+  await service.moveContactTo(id, version, "contacted");
+  expect(await service.getContact(String(id))).toMatchObject({
+    stage: "contacted",
+    lost: false,
+    followUp: null,
+  });
+});
+
+test.each([
+  ["inconnue", "Cette étape n'existe pas."],
+  ["", "Cette étape n'existe pas."],
+])("une cible %j est refusée", async (target, error) => {
+  const contact = await addPlanned("2026-12-28");
+  expect(
+    await service.moveContactTo(contact.id, contact.version, target),
+  ).toEqual({ ok: false, error });
+  expect(await service.getContact(String(contact.id))).toEqual(contact);
+});
+
+test("un contact signé ne peut pas être perdu", async () => {
+  const contact = await addPlanned("", "signed");
+  expect(
+    await service.moveContactTo(contact.id, contact.version, "lost"),
+  ).toEqual({ ok: false, error: "Ce déplacement n'est pas possible." });
+  expect(await service.getContact(String(contact.id))).toEqual(contact);
+});
+
+test("déplacer un contact modifié ou supprimé entre-temps n'écrit rien", async () => {
+  const contact = await addPlanned("2026-12-28");
+  await service.advanceContact(contact.id, "meeting");
+  const changed = await service.getContact(String(contact.id));
+  expect(
+    await service.moveContactTo(contact.id, contact.version, "contacted"),
+  ).toEqual({
+    ok: false,
+    error: expect.stringContaining("modifié entre-temps"),
+  });
+  expect(await service.getContact(String(contact.id))).toEqual(changed);
+
+  await service.removeContact(contact.id);
+  expect(
+    await service.moveContactTo(contact.id, contact.version, "contacted"),
+  ).toEqual({ ok: false, error: "Ce contact n'existe plus." });
+});
+
+test("annuler un déplacement rend l'étape et la relance, même en retard", async () => {
+  const contact = await addPlanned("2026-12-28");
+  // Cinq jours après la date prévue.
+  vi.setSystemTime(new Date("2027-01-02T11:00:00Z"));
+  const moved = await service.moveContactTo(
+    contact.id,
+    contact.version,
+    "lost",
+  );
+  if (!moved.ok) throw new Error(moved.error);
+  expect(await service.undoMove(contact.id, moved.undo)).toEqual({ ok: true });
+  expect(await service.getContact(String(contact.id))).toMatchObject({
+    stage: "meeting",
+    lost: false,
+    followUp: "2026-12-28",
+  });
+});
+
+test("annuler n'écrase pas un changement fait après le déplacement", async () => {
+  const contact = await addPlanned("2026-12-28");
+  const moved = await service.moveContactTo(
+    contact.id,
+    contact.version,
+    "contacted",
+  );
+  if (!moved.ok) throw new Error(moved.error);
+  await service.advanceContact(contact.id, "contacted");
+  expect(await service.undoMove(contact.id, moved.undo)).toMatchObject({
+    ok: false,
+  });
+  expect(await service.getContact(String(contact.id))).toMatchObject({
+    stage: "meeting",
+  });
+});
+
+test.each([
+  { stage: "inconnue", lost: false, followUp: null },
+  { stage: "signed", lost: false, followUp: "2026-12-28" },
+  { stage: "meeting", lost: true, followUp: "2026-12-28" },
+  { stage: "meeting", lost: false, followUp: "2026-02-30" },
+])("annuler vers un état impossible est refusé : %o", async (before) => {
+  const contact = await addPlanned("2026-12-28");
+  expect(
+    await service.undoMove(contact.id, { version: contact.version, ...before }),
+  ).toMatchObject({ ok: false });
+  expect(await service.getContact(String(contact.id))).toEqual(contact);
 });

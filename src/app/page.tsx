@@ -19,9 +19,9 @@ export default function TodayPage() {
   return (
     <>
       <MainNav current="/" />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-6 py-8">
+      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col px-6 py-8">
         <section aria-labelledby="due-title" className="flex flex-col gap-6">
-          <h1 id="due-title" className="text-3xl font-semibold">
+          <h1 id="due-title" className="text-3xl font-bold tracking-tight">
             À relancer aujourd&apos;hui
           </h1>
           <Suspense fallback={<p>Chargement…</p>}>

@@ -6,8 +6,8 @@ import { getStatus } from "@/services/status";
 
 export default function ExemplePage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-semibold">Page d&apos;exemple</h1>
+    <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4">
+      <h1 className="text-3xl font-bold tracking-tight">Page d&apos;exemple</h1>
       <Suspense fallback={<p>Chargement…</p>}>
         <DatabaseStatus />
       </Suspense>

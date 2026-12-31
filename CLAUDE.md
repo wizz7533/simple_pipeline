@@ -33,11 +33,15 @@ Le sens des dépendances est `src/app` et `src/components` → `src/services` �
 ## shadcn
 
 - Ajouter un composant : `pnpm dlx shadcn@latest add <nom>`. Style `base-nova`, fondé sur Base UI et non Radix.
-- Thème « Régie », choisi parmi les propositions de `design-options.html` : dense, IBM Plex Sans, dates et numéros en `font-mono`, relances en `text-due`.
-- Ne pas relancer `shadcn init` : il écraserait ce thème dans `globals.css`, et le mode sombre, qui suit ici le système. Chaque couleur est un `light-dark(clair, sombre)`, et les classes `.light` / `.dark` forcent un mode sur une partie de page.
+- Thème « Régie adoucie », d'après `maquette.html` (à ouvrir dans un navigateur) : Figtree, dates et numéros en `tabular-nums`, relances en `text-due`, une couleur par étape (`stage-1` à `stage-5`, voir `stage-dot.tsx`). `design-options.html` garde les premières propositions.
+- Ne pas relancer `shadcn init` : il écraserait ce thème dans `globals.css`, et le mode sombre, qui suit le système sauf choix contraire avec `ThemeToggle` (`localStorage`, appliqué par un script avant l'affichage). Chaque couleur est un `light-dark(clair, sombre)`, et les classes `.light` / `.dark` forcent un mode sur une partie de page.
 - `button`, `input` et `select` sont adaptés au thème : `shadcn add --overwrite` perdrait ces réglages.
 - Listes déroulantes : utiliser `select`, pas un `<select>` natif, dont la liste ouverte prend les couleurs du navigateur.
 - `/design-system` montre les vrais composants en clair et en sombre : y ajouter tout nouveau composant partagé.
+
+## Glisser-déposer
+
+Code maison, sans dépendance (décision du projet) : `src/app/pipeline/use-card-drag.ts`. Les règles de déplacement sont dans `src/services/pipeline.ts`, partagées par le navigateur, qui déplace la carte tout de suite, et par le serveur, qui vérifie la `version` du contact.
 
 ## Git
 

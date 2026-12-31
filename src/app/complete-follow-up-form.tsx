@@ -36,7 +36,7 @@ export function CompleteFollowUpForm({
         name="next"
         label="Prochaine relance (facultatif)"
         type="date"
-        className="font-mono"
+        className="tabular-nums"
         defaultValue={next}
         error={errors?.next}
         autoFocus={Boolean(errors?.next)}

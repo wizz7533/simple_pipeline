@@ -7,8 +7,12 @@ import {
   advanceContact,
   completeFollowUp,
   loseContact,
+  moveContactTo,
+  type MoveContactResult,
+  type MoveUndo,
   removeContact,
   reopenContact,
+  undoMove,
   updateContact,
   type UpdateContactErrors,
 } from "@/services/contacts";
@@ -118,6 +122,26 @@ export async function loseContactAction(id: number): Promise<void> {
 export async function reopenContactAction(id: number): Promise<void> {
   await reopenContact(id);
   refresh();
+}
+
+/** Rafraîchit aussi après un refus : la page montre alors l'état réel. */
+export async function moveContactAction(
+  id: number,
+  version: number,
+  to: string,
+): Promise<MoveContactResult> {
+  const result = await moveContactTo(id, version, to);
+  refresh();
+  return result;
+}
+
+export async function undoMoveAction(
+  id: number,
+  undo: MoveUndo,
+): Promise<Awaited<ReturnType<typeof undoMove>>> {
+  const result = await undoMove(id, undo);
+  refresh();
+  return result;
 }
 
 export async function completeFollowUpAction(

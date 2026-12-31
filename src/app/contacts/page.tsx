@@ -23,8 +23,8 @@ export default function ContactsPage() {
   return (
     <>
       <MainNav current="/contacts" />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-6 py-8">
-        <h1 className="text-3xl font-semibold">Contacts</h1>
+      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col gap-8 px-6 py-8">
+        <h1 className="text-3xl font-bold tracking-tight">Contacts</h1>
         <section aria-labelledby="add-title" className="flex flex-col gap-4">
           <h2 id="add-title" className="text-xl font-semibold">
             Ajouter un contact

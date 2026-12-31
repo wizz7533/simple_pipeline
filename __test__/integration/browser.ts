@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { type BrowserContextOptions, chromium } from "playwright-core";
 import { vi } from "vitest";
 import { getDatabase } from "@/data/client";
 import { startServer } from "./server";
@@ -16,8 +16,8 @@ export async function startApp() {
 
   return {
     url: server.url,
-    async newPage() {
-      const page = await browser.newPage();
+    async newPage(options?: BrowserContextOptions) {
+      const page = await browser.newPage(options);
       page.setDefaultTimeout(5_000);
       return page;
     },
