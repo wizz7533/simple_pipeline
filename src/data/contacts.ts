@@ -148,7 +148,7 @@ export async function replaceFollowUp(
   });
 }
 
-/** Efface aussi la relance. */
+/** Efface aussi la relance. Sans effet si le contact est déjà dans cet état. */
 export async function setContactLost(
   id: number,
   lost: boolean,
@@ -158,8 +158,8 @@ export async function setContactLost(
   await database.execute({
     sql: `update contacts
       set lost = ?, follow_up = null, version = version + 1
-      where id = ?`,
-    args: [lost ? 1 : 0, id],
+      where id = ? and lost <> ?`,
+    args: [lost ? 1 : 0, id, lost ? 1 : 0],
   });
 }
 

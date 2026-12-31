@@ -122,3 +122,127 @@ test("un email mal formé renvoie l'erreur, garde la saisie et ne rafraîchit pa
   expect(redirect).not.toHaveBeenCalled();
   expect(await service.getContacts()).toEqual([contact]);
 });
+
+test("avancer, perdre et rouvrir un contact rafraîchissent la liste", async () => {
+  const { contact } = await openCard();
+  const { id } = contact;
+  const steps: [() => Promise<void>, object][] = [
+    [
+      () => actions.advanceContactAction(id, "to_contact"),
+      { stage: "contacted", lost: false },
+    ],
+    [() => actions.loseContactAction(id), { stage: "contacted", lost: true }],
+    [
+      () => actions.reopenContactAction(id),
+      { stage: "contacted", lost: false },
+    ],
+  ];
+  for (const [act, expected] of steps) {
+    refresh.mockClear();
+    await act();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(await service.getContacts()).toMatchObject([expected]);
+  }
+});
+
+const plannedValues = {
+  name: "Camille",
+  company: "Atelier",
+  email: "",
+  phone: "",
+  stage: "to_contact",
+};
+
+test("une relance choisie dans la fiche est enregistrée", async () => {
+  const { contact, state } = await openCard();
+  await expect(
+    actions.updateContactAction(
+      contact.id,
+      state,
+      form({ ...plannedValues, followUp: "2099-12-28" }),
+    ),
+  ).rejects.toThrow("redirection vers /");
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
+});
+
+test("une relance passée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
+  const { contact, state } = await openCard();
+  const values = { ...plannedValues, followUp: "2020-01-01" };
+  expect(
+    await actions.updateContactAction(contact.id, state, form(values)),
+  ).toEqual({
+    attempt: 1,
+    version: contact.version,
+    values,
+    errors: { followUp: "La date de relance est déjà passée." },
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toEqual([contact]);
+});
+
+test("une fiche envoyée sans champ de relance garde la relance", async () => {
+  const { contact } = await openCard();
+  await service.updateContact(contact.id, contact.version, {
+    ...plannedValues,
+    followUp: "2099-12-28",
+  });
+  const [{ version }] = await service.getContacts();
+  await expect(
+    actions.updateContactAction(
+      contact.id,
+      { attempt: 0, version, values: plannedValues },
+      form({ ...plannedValues, name: "Alix" }),
+    ),
+  ).rejects.toThrow("redirection vers /");
+  expect(await service.getContacts()).toMatchObject([
+    { name: "Alix", followUp: "2099-12-28" },
+  ]);
+});
+
+/** Ajoute un contact à relancer le 28/12/2099. */
+async function addPlanned(): Promise<number> {
+  const { contact } = await openCard();
+  await service.updateContact(contact.id, contact.version, {
+    ...plannedValues,
+    followUp: "2099-12-28",
+  });
+  return contact.id;
+}
+
+test("une relance faite vide le champ et rafraîchit la liste", async () => {
+  const id = await addPlanned();
+  expect(
+    await actions.completeFollowUpAction(
+      id,
+      "2099-12-28",
+      { attempt: 0, next: "" },
+      form({ next: "2100-01-04" }),
+    ),
+  ).toEqual({ attempt: 1, next: "" });
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2100-01-04" },
+  ]);
+});
+
+test("une prochaine date refusée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
+  const id = await addPlanned();
+  expect(
+    await actions.completeFollowUpAction(
+      id,
+      "2099-12-28",
+      { attempt: 0, next: "" },
+      form({ next: "2020-01-01" }),
+    ),
+  ).toEqual({
+    attempt: 1,
+    next: "2020-01-01",
+    errors: { next: "Choisis une date après aujourd'hui." },
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
+});

@@ -9,7 +9,11 @@ import {
   findContact,
   insertContact,
   listContacts,
+  listContactsToFollowUp,
+  moveContact,
+  replaceFollowUp,
   saveContact,
+  setContactLost,
 } from "@/data/contacts";
 
 let dir: string;
@@ -179,4 +183,106 @@ test("un téléphone effacé est relu comme absent", async () => {
 
 test("un contact absent est renvoyé comme `null`", async () => {
   expect(await findContact(999, database)).toBeNull();
+});
+
+test("un contact n'avance que depuis l'étape attendue", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  const keep = { keepFollowUp: true };
+  await moveContact(1, "contacted", "meeting", keep, database);
+  expect(await findContact(1, database)).toMatchObject({ version: 1 });
+  await moveContact(1, "meeting", "proposal", keep, database);
+  expect(await findContact(1, database)).toMatchObject({ stage: "proposal" });
+});
+
+test("un contact perdu et son étape sont conservés après réouverture de la base", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  await setContactLost(1, true, database);
+  database.close();
+  database = openDatabase(url);
+  expect(await findContact(1, database)).toMatchObject({
+    stage: "meeting",
+    lost: true,
+  });
+});
+
+test("rouvrir un contact déjà ouvert ne change rien", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  const contact = (await findContact(1, database))!;
+  await saveContact({ ...contact, followUp: "2026-12-28" }, database);
+  const before = await findContact(1, database);
+  await setContactLost(1, false, database);
+  expect(await findContact(1, database)).toEqual(before);
+});
+
+/** Ajoute un contact, seul en base, avec une relance. */
+async function insertWithFollowUp(followUp: string) {
+  await insertContact(
+    { name: "Camille", company: null, stage: "proposal" },
+    database,
+  );
+  const contact = (await findContact(1, database))!;
+  await saveContact({ ...contact, followUp }, database);
+}
+
+test("une relance enregistrée est relue, puis effacée", async () => {
+  await insertWithFollowUp("2026-12-28");
+  const planned = (await findContact(1, database))!;
+  expect(planned.followUp).toBe("2026-12-28");
+  await saveContact({ ...planned, followUp: null }, database);
+  expect(await findContact(1, database)).toMatchObject({ followUp: null });
+});
+
+test.each<[string, () => Promise<void>]>([
+  ["perdre un contact", () => setContactLost(1, true, database)],
+  [
+    "l'avancer sans garder sa relance",
+    () =>
+      moveContact(1, "proposal", "signed", { keepFollowUp: false }, database),
+  ],
+])("%s efface sa relance en base", async (_, change) => {
+  await insertWithFollowUp("2026-12-28");
+  await change();
+  expect(await findContact(1, database)).toMatchObject({ followUp: null });
+});
+
+test("seules les relances prévues au plus tard à la date donnée sont lues, dans l'ordre", async () => {
+  const planned: [string, string | null][] = [
+    ["Du jour", "2026-12-23"],
+    ["À venir", "2026-12-24"],
+    ["Sans relance", null],
+    ["En retard", "2026-11-30"],
+    ["Du jour aussi", "2026-12-23"],
+  ];
+  for (const [index, [name, followUp]] of planned.entries()) {
+    await insertContact({ name, company: null, stage: "to_contact" }, database);
+    const contact = (await findContact(index + 1, database))!;
+    await saveContact({ ...contact, followUp }, database);
+  }
+  const due = await listContactsToFollowUp("2026-12-23", database);
+  expect(due.map(({ name }) => name)).toEqual([
+    "En retard",
+    "Du jour",
+    "Du jour aussi",
+  ]);
+});
+
+test("une relance n'est remplacée que si elle n'a pas changé", async () => {
+  await insertWithFollowUp("2026-12-28");
+  await replaceFollowUp(1, "2026-12-20", null, database);
+  expect(await findContact(1, database)).toMatchObject({
+    followUp: "2026-12-28",
+  });
+  await replaceFollowUp(1, "2026-12-28", "2027-01-04", database);
+  expect(await findContact(1, database)).toMatchObject({
+    followUp: "2027-01-04",
+  });
 });
