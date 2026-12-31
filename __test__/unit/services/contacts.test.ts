@@ -204,6 +204,9 @@ test.each([
   "camille@.example.com",
   "camille@example.com.",
   "camille@example.com,",
+  "camille@example.com;",
+  "<camille@example.com",
+  "camille@example.com>",
   "camille..a@example.com",
   ".camille@example.com",
 ])(

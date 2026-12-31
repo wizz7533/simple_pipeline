@@ -70,8 +70,8 @@ const DATE_UNKNOWN = "Cette date n'existe pas.";
 const DATE_PAST = "La date de relance est déjà passée.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
-// Contrôle de forme seulement : un seul @, un point dans le domaine, et aucun
-// point en trop au début, à la fin ou doublé.
+// Contrôle de forme seulement : un seul @, un point dans le domaine, aucun
+// point en trop au début, à la fin ou doublé, et ni espace, ni , ; < ou >.
 const EMAIL =
   /^[^\s@.,;<>]+(\.[^\s@.,;<>]+)*@[^\s@.,;<>]+(\.[^\s@.,;<>]+)+$/;
 
