@@ -8,14 +8,9 @@ import {
   test,
   vi,
 } from "vitest";
-import {
-  addContact,
-  getContact,
-  getContacts,
-  removeContact,
-  updateContact,
-} from "@/services/contacts";
+import { getContacts, removeContact } from "@/services/contacts";
 import { startApp } from "./browser";
+import { add, save } from "./steps";
 
 // Critères du lot 2, dans un vrai navigateur (voir plan/plan-lot-2.md).
 vi.setConfig({ testTimeout: 20_000 });
@@ -37,8 +32,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   for (const contact of await getContacts()) await removeContact(contact.id);
-  await addContact({ name: "Camille", company: "Atelier" });
-  [{ id }] = await getContacts();
+  id = await add("Camille");
+  await save(id, { company: "Atelier" });
   page = await app!.newPage();
 });
 
@@ -46,9 +41,8 @@ afterEach(async () => {
   await page.close();
 });
 
-// Next.js garde l'accueil, caché, avec ses propres champs « Nom » et « Entreprise ».
 const field = (label: string) =>
-  page.getByLabel(label).filter({ visible: true });
+  page.getByLabel(label, { exact: true }).filter({ visible: true });
 const button = (name: string) =>
   page.getByRole("button", { name, exact: true });
 const link = (name: string) => page.getByRole("link", { name, exact: true });
@@ -58,31 +52,27 @@ const card = (name: string) =>
     .filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 async function openCard() {
-  await link("Ouvrir la fiche").click();
-  await page.getByRole("heading", { name: "Fiche du contact" }).waitFor();
+  await link("Camille").click();
+  await page.getByRole("dialog", { name: "Camille" }).waitFor();
 }
 
-/** Enregistre un email et un téléphone sans passer par l'écran. */
-async function fillCoordinates() {
-  const { version } = (await getContact(String(id)))!;
-  const result = await updateContact(id, version, {
-    name: "Camille",
-    company: "Atelier",
-    email: EMAIL,
-    phone: PHONE,
-  });
-  expect(result).toEqual({ ok: true });
+/** Remplit un champ et en sort : il s'enregistre. */
+async function fill(label: string, value: string) {
+  await field(label).fill(value);
+  await field(label).press("Tab");
 }
+
+const fillCoordinates = () => save(id, { email: EMAIL, phone: PHONE });
 
 test("depuis la liste, la fiche complétée met la carte à jour", async () => {
   await page.goto(`${app!.url}/contacts`);
-  expect(await card("Camille").textContent()).not.toContain("Email");
+  expect(await card("Camille").textContent()).not.toContain("@");
   await openCard();
-  await field("Nom").fill("Camille Exemple");
-  await field("Entreprise").fill("Studio Fictif");
-  await field("Email").fill(EMAIL);
-  await field("Téléphone").fill(PHONE);
-  await button("Enregistrer").click();
+  await fill("Nom", "Camille Exemple");
+  await fill("Entreprise", "Studio Fictif");
+  await fill("Email", EMAIL);
+  await fill("Téléphone", PHONE);
+  await button("Fermer").click();
 
   const updated = card("Camille Exemple");
   await updated.getByText(EMAIL).waitFor();
@@ -94,9 +84,7 @@ test("depuis la liste, la fiche complétée met la carte à jour", async () => {
 test("un email mal formé affiche l'erreur sous le champ et ne change pas la carte", async () => {
   await fillCoordinates();
   await page.goto(`${app!.url}/contacts/${id}`);
-  await field("Nom").fill("Autre");
-  await field("Email").fill("camille@example..com");
-  await button("Enregistrer").click();
+  await fill("Email", "camille@example..com");
 
   const error = page.getByText("L'email n'est pas valide.");
   await error.waitFor();
@@ -118,12 +106,12 @@ test("vider le téléphone le retire de la carte", async () => {
   await page.goto(`${app!.url}/contacts`);
   await card("Camille").getByText(PHONE).waitFor();
   await openCard();
-  await field("Téléphone").fill("");
-  await button("Enregistrer").click();
+  await fill("Téléphone", "");
+  await button("Fermer").click();
 
   await page.waitForURL(`${app!.url}/contacts`);
   await card("Camille").getByText(EMAIL).waitFor();
-  await card("Camille").getByText("Téléphone").waitFor({ state: "detached" });
+  await card("Camille").getByText(PHONE).waitFor({ state: "detached" });
 });
 
 test("depuis une fiche inexistante, on peut créer un contact ou revenir à l'accueil", async () => {
@@ -138,10 +126,12 @@ test("depuis une fiche inexistante, on peut créer un contact ou revenir à l'ac
 
   await page.goto(`${app!.url}/contacts/999999`);
   await missing.waitFor();
-  await link("Créer le contact").click();
-  await page.waitForURL(`${app!.url}/contacts#new-name`);
-  await page.locator("#new-name:focus").waitFor();
+  await button("Créer le contact").click();
+  await page.getByRole("dialog", { name: "Nouveau contact" }).waitFor();
+  // Le champ « Nom » a déjà le focus.
   await page.keyboard.type("Sacha Exemple");
-  await button("Ajouter le contact").click();
+  await button("Ajouter").click();
+  await page.getByText("Sacha Exemple : contact ajouté").waitFor();
+  await link("Contacts").click();
   await card("Sacha Exemple").waitFor();
 });

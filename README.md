@@ -20,7 +20,8 @@ Pour changer de base, copier `.env.example` vers `.env.local`.
 ## Écrans
 
 - `/` : Aujourd'hui, les relances en retard et du jour, à marquer faites ou à reporter en un clic, puis les prochaines.
-- `/contacts` : ajouter un contact et voir la liste complète. `/contacts/<id>` ouvre sa fiche.
+- `/contacts` : rechercher, filtrer par étape. `/contacts/<id>` ouvre la fiche, en panneau depuis un écran ou en pleine page par un lien direct.
+- « Nouveau contact », dans le menu de tous les écrans.
 - `/pipeline` : les contacts rangés par étape, à glisser d'une étape à l'autre (souris, doigt, ou Alt + flèches).
 
 ## Vérifier

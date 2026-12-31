@@ -42,14 +42,18 @@ function toContact({
   };
 }
 
+type NewContact = Pick<ContactRow, "name" | "company" | "stage"> &
+  Partial<Pick<ContactRow, "email" | "phone" | "followUp">>;
+
 export async function insertContact(
-  contact: Pick<ContactRow, "name" | "company" | "stage">,
+  { name, company, stage, email, phone, followUp }: NewContact,
   database: Client = getDatabase(),
 ): Promise<void> {
   await ensureSchema(database);
   await database.execute({
-    sql: "insert into contacts (name, company, stage) values (?, ?, ?)",
-    args: [contact.name, contact.company, contact.stage],
+    sql: `insert into contacts (name, company, email, phone, stage, follow_up)
+      values (?, ?, ?, ?, ?, ?)`,
+    args: [name, company, email ?? null, phone ?? null, stage, followUp ?? null],
   });
 }
 
@@ -92,14 +96,14 @@ export async function findContact(
 
 /** Renvoie `false` si le contact n'existe plus ou n'est plus à cette version. */
 export async function saveContact(
-  contact: Omit<ContactRow, "lost">,
+  contact: ContactRow,
   database: Client = getDatabase(),
 ): Promise<boolean> {
   await ensureSchema(database);
   const { rowsAffected } = await database.execute({
     sql: `update contacts
-      set name = ?, company = ?, email = ?, phone = ?, stage = ?, follow_up = ?,
-        version = version + 1
+      set name = ?, company = ?, email = ?, phone = ?, stage = ?, lost = ?,
+        follow_up = ?, version = version + 1
       where id = ? and version = ?`,
     args: [
       contact.name,
@@ -107,6 +111,7 @@ export async function saveContact(
       contact.email,
       contact.phone,
       contact.stage,
+      contact.lost ? 1 : 0,
       contact.followUp,
       contact.id,
       contact.version,
@@ -115,67 +120,45 @@ export async function saveContact(
   return rowsAffected > 0;
 }
 
-/** Étape, état et relance. Renvoie `false` si le contact n'existe plus ou n'est plus à cette version. */
-export async function placeContact(
-  place: Pick<ContactRow, "id" | "version" | "stage" | "lost" | "followUp">,
+/** Un contact supprimé, avec tout ce qu'il faut pour le remettre. */
+export type RemovedContact = ContactRow & { createdAt: string };
+
+/** Renvoie le contact supprimé, ou `null` s'il n'existait plus. */
+export async function deleteContact(
+  id: number,
+  database: Client = getDatabase(),
+): Promise<RemovedContact | null> {
+  await ensureSchema(database);
+  const { rows } = await database.execute({
+    sql: `delete from contacts where id = ? returning ${COLUMNS}, created_at`,
+    args: [id],
+  });
+  if (rows.length === 0) return null;
+  return { ...toContact(rows[0]), createdAt: String(rows[0].created_at) };
+}
+
+/** Remet le contact avec son identifiant. Renvoie `false` si cet identifiant est déjà pris. */
+export async function restoreContact(
+  contact: RemovedContact,
   database: Client = getDatabase(),
 ): Promise<boolean> {
   await ensureSchema(database);
   const { rowsAffected } = await database.execute({
-    sql: `update contacts
-      set stage = ?, lost = ?, follow_up = ?, version = version + 1
-      where id = ? and version = ?`,
+    sql: `insert into contacts (${COLUMNS}, created_at)
+      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict (id) do nothing`,
     args: [
-      place.stage,
-      place.lost ? 1 : 0,
-      place.followUp,
-      place.id,
-      place.version,
+      contact.id,
+      contact.name,
+      contact.company,
+      contact.email,
+      contact.phone,
+      contact.stage,
+      contact.lost ? 1 : 0,
+      contact.followUp,
+      contact.version,
+      contact.createdAt,
     ],
   });
   return rowsAffected > 0;
-}
-
-/** Sans effet si le contact n'est plus à l'étape `from`, ou s'il est perdu. */
-export async function moveContact(
-  id: number,
-  from: string,
-  to: string,
-  { keepFollowUp }: { keepFollowUp: boolean },
-  database: Client = getDatabase(),
-): Promise<void> {
-  await ensureSchema(database);
-  await database.execute({
-    sql: `update contacts
-      set stage = ?, follow_up = case when ? then follow_up end,
-        version = version + 1
-      where id = ? and stage = ? and lost = 0`,
-    args: [to, keepFollowUp ? 1 : 0, id, from],
-  });
-}
-
-/** Efface aussi la relance. Sans effet si le contact est déjà dans cet état. */
-export async function setContactLost(
-  id: number,
-  lost: boolean,
-  database: Client = getDatabase(),
-): Promise<void> {
-  await ensureSchema(database);
-  await database.execute({
-    sql: `update contacts
-      set lost = ?, follow_up = null, version = version + 1
-      where id = ? and lost <> ?`,
-    args: [lost ? 1 : 0, id, lost ? 1 : 0],
-  });
-}
-
-export async function deleteContact(
-  id: number,
-  database: Client = getDatabase(),
-): Promise<void> {
-  await ensureSchema(database);
-  await database.execute({
-    sql: "delete from contacts where id = ?",
-    args: [id],
-  });
 }

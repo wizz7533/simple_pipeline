@@ -6,8 +6,6 @@ type ContactCardProps = {
   /** Texte ou lien. */
   name: ReactNode;
   company?: string;
-  email?: string;
-  phone?: string;
   stage?: { label: string; position: number; total: number; lost?: boolean };
   followUp?: { label: string; due: boolean };
   /** Boutons d'action. */
@@ -17,8 +15,6 @@ type ContactCardProps = {
 export function ContactCard({
   name,
   company,
-  email,
-  phone,
   stage,
   followUp,
   children,
@@ -59,29 +55,15 @@ export function ContactCard({
           ))}
         </div>
       )}
-      <dl className="flex flex-col gap-1 not-empty:mt-2.5">
-        {email && <Row label="Email">{email}</Row>}
-        {phone && (
-          <Row label="Téléphone">
-            <span className="tabular-nums">{phone}</span>
-          </Row>
-        )}
-        {followUp && (
-          <Row label="Relance">
+      {followUp && (
+        <dl className="mt-2.5 flex items-center justify-between gap-3">
+          <dt className="text-muted-foreground">Relance</dt>
+          <dd>
             <FollowUpBadge {...followUp} />
-          </Row>
-        )}
-      </dl>
+          </dd>
+        </dl>
+      )}
       {children && <div className="mt-4 flex flex-wrap gap-2">{children}</div>}
     </article>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right wrap-anywhere">{children}</dd>
-    </div>
   );
 }

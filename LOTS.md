@@ -1,4 +1,4 @@
-# Pipeline en 8 lots, du contact à la relance
+# Pipeline en 9 lots, du contact à la relance
 
 Chaque lot va de l'écran à la base et se livre seul, dans l'ordre. Les tests du service sont écrits avant le code.
 
@@ -82,9 +82,20 @@ L'écran Aujourd'hui reprend celui de `maquette.html` : je marque une relance fa
 - [x] Étant donné des relances futures et des contacts ouverts sans relance, quand j'ouvre Aujourd'hui, alors je vois les 5 prochaines et ceux qui n'ont rien de prévu.
 - [x] Étant donné des relances dues, quand j'ouvre n'importe quel écran, alors le menu en affiche le nombre.
 
+## Lot 9 : Ouvrir la fiche en panneau et retrouver un contact
+La fiche s'ouvre en panneau, sans quitter l'écran, et chaque champ s'enregistre seul. J'ajoute un contact complet depuis n'importe où, et je retrouve les autres par la recherche ou par étape.
+- [x] Étant donné un contact affiché sur Aujourd'hui, Pipeline ou Contacts, quand je clique sur son nom, alors sa fiche s'ouvre en panneau sans quitter l'écran. Échap, « Fermer » ou le bouton retour la ferment.
+- [x] Étant donné une fiche ouverte, quand je modifie un champ puis que j'en sors, alors il est enregistré sans bouton « Enregistrer ». Un nom vide ou un email mal formé affiche une erreur sous le champ, et rien n'est enregistré.
+- [x] Étant donné une fiche ouverte, quand je change l'étape, la relance ou l'état « perdu », alors c'est fait en un clic, avec les dates rapides du lot 8.
+- [x] Étant donné un changement fait dans la fiche, quand je clique sur « Annuler », alors la valeur d'avant revient. Si le contact a été modifié ailleurs, rien n'est écrasé et un message le dit.
+- [x] Étant donné n'importe quel écran, quand je clique sur « Nouveau contact », alors je saisis nom, entreprise, email, téléphone et première relance en une fois.
+- [x] Étant donné des contacts, quand je tape dans la recherche, alors la liste se réduit aussitôt, sans tenir compte des accents ni des majuscules (nom, entreprise, email, téléphone).
+- [x] Étant donné des contacts, quand je choisis une étape ou « Perdu », alors je ne vois que ceux-là, et chaque filtre affiche son nombre.
+- [x] Étant donné un contact supprimé, quand je clique sur « Annuler », alors il revient avec toutes ses données.
+
 ## Hors de ces lots
 - Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.
-- Non demandés par `INTENT.md` : recherche, historique des appels.
+- Non demandé par `INTENT.md` : historique des appels. La recherche, non demandée non plus, a été validée au lot 9.
 - Mise en ligne : à traiter à part. Sans authentification dans l'app, pas de vrais contacts en ligne tant que l'accès n'est pas protégé autrement.
 
 ## Décisions validées

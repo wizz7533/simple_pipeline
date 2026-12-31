@@ -12,6 +12,7 @@ import {
 } from "@/services/follow-ups";
 import { arrangeToday } from "@/services/today";
 import { AppNav } from "./app-nav";
+import { NewContactButton } from "./new-contact-button";
 import { TodayList } from "./today-list";
 
 export const metadata: Metadata = {
@@ -64,9 +65,7 @@ function UpToDate({ isEmpty }: { isEmpty: boolean }) {
     <div className="flex flex-col items-start gap-4 rounded-2xl bg-accent p-6 text-accent-foreground">
       <p>Personne n&apos;attend de relance aujourd&apos;hui.</p>
       {isEmpty ? (
-        <Link href="/contacts#new-name" className={buttonVariants()}>
-          Ajoute ton premier contact
-        </Link>
+        <NewContactButton>Ajoute ton premier contact</NewContactButton>
       ) : (
         <Link href="/pipeline" className={buttonVariants()}>
           Voir le pipeline

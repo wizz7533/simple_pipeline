@@ -78,7 +78,7 @@ test("une relance faite sans nouvelle date quitte la liste, le contact reste", a
   await openContacts();
   const card = contacts().getByRole("article");
   await card.getByRole("heading", { name: "Camille Exemple" }).waitFor();
-  expect(await card.getByText("Relance").count()).toBe(0);
+  expect(await card.getByText(/\d{2}\/\d{2}\/\d{4}|Aujourd'hui/).count()).toBe(0);
 });
 
 test("une relance faite avec une nouvelle date l'affiche sur la carte", async () => {

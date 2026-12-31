@@ -3,14 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { getDatabase } from "@/data/client";
-import {
-  addContact,
-  advanceContact,
-  getContact,
-  updateContact,
-} from "@/services/contacts";
+import { addContact } from "@/services/contacts";
 import { todayInParis } from "@/services/follow-ups";
 import { startServer } from "./server";
+import { moveTo, save } from "./steps";
 
 let dir: string;
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
@@ -42,14 +38,14 @@ test("l'accueil invite à ajouter un premier contact", async () => {
 
 test("un contact et son étape restent après un redémarrage", async () => {
   await addContact({ name: "Camille Exemple", company: "Atelier Modèle" });
-  expect(await list()).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
+  expect(await list()).toMatch(/<h3[^>]*><a[^>]*>Camille Exemple<\/a><\/h3>/);
 
-  await advanceContact(1, "to_contact");
+  await moveTo(1, "contacted");
   await server!.stop();
   server = await startServer({ DATABASE_URL: process.env.DATABASE_URL! });
 
   const page = await list();
-  expect(page).toMatch(/<h4[^>]*>Camille Exemple<\/h4>/);
+  expect(page).toMatch(/<h3[^>]*><a[^>]*>Camille Exemple<\/a><\/h3>/);
   expect(page).toMatch(/<p[^>]*>Contacté<\/p>/);
   expect(page).not.toContain("Ajoute ton premier contact");
 });
@@ -71,26 +67,12 @@ test.each(["999", "abc"])(
 );
 
 test("la relance s'affiche sur la carte", async () => {
-  expect(
-    await updateContact(1, (await getContact("1"))!.version, {
-      name: "Camille Exemple",
-      company: "",
-      email: "",
-      phone: "",
-      followUp: "2099-12-28",
-    }),
-  ).toEqual({ ok: true });
+  await save(1, { followUp: "2099-12-28" });
   expect(await list()).toContain("28/12/2099");
 });
 
 test("une relance du jour est listée en haut de l'accueil", async () => {
-  await updateContact(1, (await getContact("1"))!.version, {
-    name: "Camille Exemple",
-    company: "",
-    email: "",
-    phone: "",
-    followUp: todayInParis(),
-  });
+  await save(1, { followUp: todayInParis() });
   const page = await home();
   expect(page).toContain("C&#x27;est fait");
   expect(page).not.toContain("Tu es à jour");

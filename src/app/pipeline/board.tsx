@@ -7,12 +7,11 @@ import {
   useEffect,
   useOptimistic,
   useRef,
-  useState,
 } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
-import { moveContactAction } from "@/app/actions";
-import { type Message, UndoNotice } from "@/app/undo-notice";
+import { moveContactAction, undoChangeAction } from "@/app/actions";
+import { useNotices } from "@/app/notice-provider";
 import { PipelineCard } from "@/components/pipeline-card";
 import { StageDot } from "@/components/stage-dot";
 import { Button } from "@/components/ui/button";
@@ -51,7 +50,7 @@ export function Board({ contacts, today }: BoardProps) {
         contact.id === id ? moved(contact, to) : contact,
       ),
   );
-  const [message, setMessage] = useState<Message | null>(null);
+  const { notify } = useNotices();
   const lastMoved = useRef<number | null>(null);
 
   // En changeant de colonne, la carte est recréée et perd le focus.
@@ -69,11 +68,11 @@ export function Board({ contacts, today }: BoardProps) {
     startTransition(async () => {
       showMove({ id: contact.id, to });
       const result = await moveContactAction(contact.id, contact.version, to);
-      setMessage(
+      notify(
         result.ok
           ? {
               text: `${contact.name} : ${placeLabel(to)}`,
-              undo: { id: contact.id, state: result.undo },
+              undo: () => undoChangeAction(contact.id, result.undo),
             }
           : { text: result.error },
       );
@@ -217,16 +216,12 @@ export function Board({ contacts, today }: BoardProps) {
       {dragged && canMove(dragged, "lost") && (
         <div
           data-drop="lost"
+          data-lost-target
           className={`fixed bottom-24 left-1/2 z-40 w-max -translate-x-1/2 rounded-xl border-2 border-dashed border-destructive px-8 py-4 font-semibold shadow-lg md:bottom-6 ${drag.target === "lost" ? "bg-destructive text-card" : "bg-card text-destructive"}`}
         >
           Déposer ici : perdu
         </div>
       )}
-      <UndoNotice
-        message={message}
-        onChange={setMessage}
-        hidden={drag !== null}
-      />
     </div>
   );
 }

@@ -2,18 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
+import { ContactRow } from "@/components/contact-row";
 import { TextField } from "@/components/text-field";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { CountBadge } from "@/components/count-badge";
 import { FollowUpBadge } from "@/components/follow-up-badge";
 import { MainNav } from "@/components/main-nav";
@@ -22,6 +12,14 @@ import { PipelineCard } from "@/components/pipeline-card";
 import { StageDot } from "@/components/stage-dot";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,6 +29,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export const metadata: Metadata = {
   title: "Design system · simple_pipeline",
@@ -203,26 +207,35 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
           </div>
         </Block>
 
-        <Block title="Confirmation">
-          <AlertDialog>
-            <AlertDialogTrigger render={<Button variant="destructive" />}>
-              Supprimer le contact
-            </AlertDialogTrigger>
-            <AlertDialogContent className={mode}>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Supprimer Camille Exemple ?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Cette suppression est définitive.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Annuler</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" disabled>
-                  Supprimer
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+        <Block title="Fenêtre et panneau">
+          <div className="flex flex-wrap gap-2">
+            <Dialog>
+              <DialogTrigger render={<Button />}>Nouveau contact</DialogTrigger>
+              <DialogContent className={mode}>
+                <DialogTitle>Nouveau contact</DialogTitle>
+                <TextField id={id("dialog-name")} label="Nom" />
+                <DialogFooter>
+                  <DialogClose render={<Button variant="outline" />}>
+                    Annuler
+                  </DialogClose>
+                  <Button disabled>Ajouter</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Sheet>
+              <SheetTrigger render={<Button variant="outline" />}>
+                Ouvrir la fiche
+              </SheetTrigger>
+              <SheetContent className={`${mode} p-5`}>
+                <SheetTitle>Camille Exemple</SheetTitle>
+                <TextField
+                  id={id("sheet-company")}
+                  label="Entreprise"
+                  defaultValue="Atelier Modèle"
+                />
+              </SheetContent>
+            </Sheet>
+          </div>
         </Block>
 
         <Block title="Étapes et relances">
@@ -277,6 +290,23 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
           </div>
         </Block>
 
+        <Block title="Ligne de contact">
+          <div className="flex flex-col gap-2">
+            <ContactRow
+              name="Camille Exemple"
+              company="Atelier Modèle"
+              email="camille@example.com"
+              phone="01 99 00 12 34"
+              stage={{ label: stages[2], position: 3 }}
+              followUp={{ label: "Aujourd'hui", due: true }}
+            />
+            <ContactRow
+              name="Alix Fictif"
+              stage={{ label: "Perdu", position: 1, lost: true }}
+            />
+          </div>
+        </Block>
+
         <Block title="Carte de contact">
           <div className="flex flex-col gap-2.5">
             <ContactCard name="Alix Fictif" company="Contact sans étape" />
@@ -304,8 +334,6 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
             <ContactCard
               name="Camille Exemple"
               company="Atelier Modèle"
-              email="camille@example.com"
-              phone="01 99 00 12 34"
               stage={{ label: stages[2], position: 3, total: stages.length }}
               followUp={{ label: "Aujourd'hui", due: true }}
             >
@@ -315,8 +343,6 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
             <ContactCard
               name="Sacha Specimen"
               company="Studio Fictif"
-              email="sacha@example.com"
-              phone="01 99 00 56 78"
               stage={{ label: stages[1], position: 2, total: stages.length }}
               followUp={{ label: "28/12/2026", due: false }}
             >

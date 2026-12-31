@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Contact } from "@/services/contacts";
-import { arrangePipeline, canMove, moved } from "@/services/pipeline";
+import { arrangePipeline, canMove, moved, neighbour } from "@/services/pipeline";
 
 const contact = (values: Partial<Contact>): Contact => ({
   id: 1,
@@ -52,4 +52,12 @@ test("un déplacement garde la relance d'un contact ouvert et change la version"
     lost: true,
     followUp: null,
   });
+});
+
+test("l'étape suivante va jusqu'à « Signé », et n'existe pas pour un perdu", () => {
+  expect(neighbour(contact({ stage: "to_contact" }), 1)).toBe("contacted");
+  expect(neighbour(contact({ stage: "proposal" }), 1)).toBe("signed");
+  expect(neighbour(contact({ stage: "signed" }), 1)).toBeNull();
+  expect(neighbour(contact({ stage: "to_contact" }), -1)).toBeNull();
+  expect(neighbour(contact({ lost: true }), 1)).toBeNull();
 });

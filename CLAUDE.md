@@ -43,6 +43,12 @@ Le sens des dépendances est `src/app` et `src/components` → `src/services` �
 
 Code maison, sans dépendance (décision du projet) : `src/app/pipeline/use-card-drag.ts`. Les règles de déplacement sont dans `src/services/pipeline.ts`, partagées par le navigateur, qui déplace la carte tout de suite, et par le serveur, qui vérifie la `version` du contact.
 
+## Fiche et messages
+
+- La fiche est une route interceptée : `src/app/@panel/(.)contacts/[id]` l'ouvre en panneau, `src/app/contacts/[id]` en pleine page. Les deux affichent `contact-details.tsx`. Depuis le panneau, revenir avec `usePanel().close()` : un lien vers une autre page le laisserait ouvert.
+- Tout changement s'annule avec `useNotices().notify({ text, undo })`. Le service renvoie de quoi annuler, et refuse si la `version` a changé.
+- Next.js garde les écrans quittés, cachés : une fenêtre ouverte doit se refermer dans le nettoyage d'un `useLayoutEffect`.
+
 ## Git
 
 `main` est protégée : passer par une PR de `dev`, fusionnée avec un merge commit (pas de squash, `dev` est permanente).

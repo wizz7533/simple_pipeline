@@ -5,20 +5,15 @@ import {
   insertContact,
   listContacts,
   listContactsToFollowUp,
-  moveContact,
-  placeContact,
+  type RemovedContact,
+  restoreContact as insertRemovedContact,
   saveContact,
-  setContactLost,
 } from "@/data/contacts";
 import { isCalendarDate, todayInParis } from "@/services/follow-ups";
 import { canMove, isPlace, moved } from "@/services/pipeline";
-import {
-  isOpen,
-  isStageKey,
-  nextStage,
-  type Progress,
-  STAGES,
-} from "@/services/stages";
+import { isOpen, isStageKey, type Progress, STAGES } from "@/services/stages";
+
+export type { RemovedContact };
 
 export type Contact = Progress & {
   id: number;
@@ -32,28 +27,47 @@ export type Contact = Progress & {
   version: number;
 };
 
+/** Saisie d'un contact. Une relance est une date AAAA-MM-JJ, vide s'il n'y en a pas. */
+export type ContactInput = {
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  followUp: string;
+};
+
+/** Un message par champ refusé. */
+export type ContactErrors = Partial<
+  Record<"name" | "email" | "followUp", string>
+>;
+
 export type AddContactResult =
   | { ok: true }
-  | { ok: false; errors: { name: string } };
+  | { ok: false; errors: ContactErrors };
+
+/** De quoi annuler un changement : le contact d'avant, avec la version d'après. */
+export type ChangeUndo = ContactRow;
 
 export type UpdateContactResult =
-  | { ok: true }
-  | { ok: false; errors: UpdateContactErrors };
+  | { ok: true; undo: ChangeUndo }
+  /** `form` : erreur qui ne vient pas d'un champ. */
+  | { ok: false; errors: ContactErrors & { form?: string } };
 
-export type UpdateContactErrors = {
-  name?: string;
-  email?: string;
-  stage?: string;
-  followUp?: string;
-  form?: string;
-};
+/** `error` est un message à afficher. */
+export type ChangeResult =
+  | { ok: true; undo: ChangeUndo }
+  | { ok: false; error: string };
+
+export type UndoResult = { ok: true } | { ok: false; error: string };
 
 const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
 const CONTACT_CHANGED =
-  "Ce contact a été modifié entre-temps. Recharge la page pour voir sa fiche à jour.";
+  "Ce contact a été modifié entre-temps : rien n'a été changé. Vérifie sa fiche, puis recommence.";
 const STAGE_UNKNOWN = "Cette étape n'existe pas.";
+const EMAIL_INVALID = "L'email n'est pas valide.";
 const DATE_UNKNOWN = "Cette date n'existe pas.";
+const DATE_PAST = "La date de relance est déjà passée.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
 // Contrôle de forme seulement : un seul @, un point dans le domaine, et aucun
@@ -70,16 +84,33 @@ function optional(value: string): string | null {
   return value.trim() || null;
 }
 
-export async function addContact(input: {
-  name: string;
-  company: string;
-}): Promise<AddContactResult> {
+/** Une relance nouvelle : aujourd'hui au plus tôt. */
+function followUpError(date: string): string | undefined {
+  if (!isCalendarDate(date)) return DATE_UNKNOWN;
+  return date < todayInParis() ? DATE_PAST : undefined;
+}
+
+export async function addContact(
+  input: Pick<ContactInput, "name" | "company"> & Partial<ContactInput>,
+): Promise<AddContactResult> {
   const name = input.name.trim();
-  if (!name) return { ok: false, errors: { name: NAME_REQUIRED } };
+  const email = optional(input.email ?? "");
+  const followUp = optional(input.followUp ?? "");
+
+  const errors: ContactErrors = {};
+  if (!name) errors.name = NAME_REQUIRED;
+  if (email && !EMAIL.test(email)) errors.email = EMAIL_INVALID;
+  const dateError = followUp && followUpError(followUp);
+  if (dateError) errors.followUp = dateError;
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
   await insertContact({
     name,
     company: optional(input.company),
+    email,
+    phone: optional(input.phone ?? ""),
     stage: STAGES[0].key,
+    followUp,
   });
   return { ok: true };
 }
@@ -96,115 +127,78 @@ export async function getContact(id: string): Promise<Contact | null> {
   return row && toContact(row);
 }
 
-/** `version` est celle de la fiche affichée : si le contact a changé depuis, rien n'est écrit. */
+/**
+ * Un champ absent de `input` ne change pas. `version` est celle du contact
+ * affiché : s'il a changé depuis, rien n'est écrit.
+ */
 export async function updateContact(
   id: number,
   version: number,
-  input: {
-    name: string;
-    company: string;
-    email: string;
-    phone: string;
-    /** Absente : l'étape ne change pas. */
-    stage?: string;
-    /** Date AAAA-MM-JJ, vide pour effacer. Absente : la relance ne change pas. */
-    followUp?: string;
-  },
+  input: Partial<ContactInput>,
 ): Promise<UpdateContactResult> {
   const row = await findContact(id);
   if (!row) return { ok: false, errors: { form: CONTACT_GONE } };
   if (row.version !== version) {
     return { ok: false, errors: { form: CONTACT_CHANGED } };
   }
-  const contact = toContact(row);
 
-  const name = input.name.trim();
-  const email = optional(input.email);
-  const errors: UpdateContactErrors = {};
-  if (!name) errors.name = NAME_REQUIRED;
-  if (email && !EMAIL.test(email)) errors.email = "L'email n'est pas valide.";
-
-  let { stage } = contact;
-  if (input.stage !== undefined && input.stage !== stage) {
-    if (!input.stage) {
-      errors.stage = "Choisis une étape.";
-    } else if (!isStageKey(input.stage)) {
-      errors.stage = STAGE_UNKNOWN;
-    } else if (contact.lost) {
-      errors.stage = "Rouvre ce contact avant de changer son étape.";
-    } else {
-      stage = input.stage;
-    }
+  const next = { ...row };
+  const errors: ContactErrors = {};
+  if (input.name !== undefined) {
+    next.name = input.name.trim();
+    if (!next.name) errors.name = NAME_REQUIRED;
   }
-
-  let followUp =
-    input.followUp === undefined ? contact.followUp : optional(input.followUp);
-  if (!isOpen({ stage, lost: contact.lost })) {
-    // Passer à « Signé » efface la relance ; en ajouter une ensuite est refusé.
-    if (followUp && !isOpen(contact)) errors.followUp = FOLLOW_UP_CLOSED;
-    followUp = null;
-  } else if (followUp && followUp !== contact.followUp) {
+  if (input.company !== undefined) next.company = optional(input.company);
+  if (input.phone !== undefined) next.phone = optional(input.phone);
+  if (input.email !== undefined) {
+    next.email = optional(input.email);
+    if (next.email && !EMAIL.test(next.email)) errors.email = EMAIL_INVALID;
+  }
+  if (input.followUp !== undefined) {
+    next.followUp = optional(input.followUp);
     // Une relance en retard mais inchangée ne bloque pas le reste de la fiche.
-    if (!isCalendarDate(followUp)) {
-      errors.followUp = DATE_UNKNOWN;
-    } else if (followUp < todayInParis()) {
-      errors.followUp = "La date de relance est déjà passée.";
+    if (next.followUp && next.followUp !== row.followUp) {
+      const error = isOpen(toContact(row))
+        ? followUpError(next.followUp)
+        : FOLLOW_UP_CLOSED;
+      if (error) errors.followUp = error;
     }
   }
-
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  const saved = await saveContact({
-    id,
-    name,
-    company: optional(input.company),
-    email,
-    phone: optional(input.phone),
-    stage: stage ?? row.stage,
-    followUp,
-    version,
-  });
   // Modifié ou supprimé entre la lecture et l'écriture.
-  return saved
-    ? { ok: true }
+  return (await saveContact(next))
+    ? { ok: true, undo: undoTo(row) }
     : { ok: false, errors: { form: CONTACT_CHANGED } };
 }
 
-/** `from` est l'étape affichée : un double clic n'avance donc qu'une fois. */
-export async function advanceContact(id: number, from: string): Promise<void> {
-  const to = isStageKey(from) ? nextStage(from) : null;
-  if (!to) return;
-  const keepFollowUp = isOpen({ stage: to, lost: false });
-  await moveContact(id, from, to, { keepFollowUp });
+/** Renvoie de quoi annuler, ou `null` si le contact n'existait plus. */
+export async function removeContact(
+  id: number,
+): Promise<RemovedContact | null> {
+  return deleteContact(id);
 }
 
-/** Sa relance est effacée. */
-export async function loseContact(id: number): Promise<void> {
-  const contact = await getContact(String(id));
-  if (contact && isOpen(contact)) await setContactLost(id, true);
+/** Remet un contact supprimé. Une relance en retard est rendue telle quelle. */
+export async function restoreContact(
+  contact: RemovedContact,
+): Promise<UndoResult> {
+  const error = stateError(contact);
+  if (error) return { ok: false, error };
+  // Une fiche restée ouverte ailleurs sera refusée.
+  const version = contact.version + 1;
+  return (await insertRemovedContact({ ...contact, version }))
+    ? { ok: true }
+    : { ok: false, error: "Ce contact existe déjà." };
 }
 
-/** Le contact revient à l'étape où il était avant d'être perdu. */
-export async function reopenContact(id: number): Promise<void> {
-  await setContactLost(id, false);
+/** Un état rendu par le navigateur se vérifie avant d'être écrit. */
+function stateError(row: ContactRow): string | null {
+  if (!row.name.trim()) return NAME_REQUIRED;
+  if (!row.followUp) return null;
+  if (!isOpen(toContact(row))) return FOLLOW_UP_CLOSED;
+  return isCalendarDate(row.followUp) ? null : DATE_UNKNOWN;
 }
-
-export async function removeContact(id: number): Promise<void> {
-  await deleteContact(id);
-}
-
-/** De quoi annuler un déplacement ou une relance : l'état d'avant, et la version d'après. */
-export type ChangeUndo = {
-  version: number;
-  stage: string;
-  lost: boolean;
-  followUp: string | null;
-};
-
-/** `error` est un message à afficher. */
-export type ChangeResult =
-  | { ok: true; undo: ChangeUndo }
-  | { ok: false; error: string };
 
 /** `to` est une étape, ou "lost". `version` est celle du contact affiché. */
 export async function moveContactTo(
@@ -222,35 +216,37 @@ export async function moveContactTo(
   }
 
   const { stage, lost, followUp } = moved(contact, to);
-  const saved = await placeContact({
-    id,
-    version,
-    stage: stage ?? row.stage,
-    lost,
-    followUp,
-  });
-  if (!saved) return { ok: false, error: CONTACT_CHANGED };
-  return { ok: true, undo: undoTo(row) };
+  return change(row, { stage: stage ?? row.stage, lost, followUp });
 }
 
-/** L'état lu avant une écriture, qui augmente la version de 1. */
-function undoTo({ version, stage, lost, followUp }: ContactRow): ChangeUndo {
-  return { version: version + 1, stage, lost, followUp };
+async function change(
+  row: ContactRow,
+  changes: Partial<ContactRow>,
+): Promise<ChangeResult> {
+  return (await saveContact({ ...row, ...changes }))
+    ? { ok: true, undo: undoTo(row) }
+    : { ok: false, error: CONTACT_CHANGED };
+}
+
+/** Le contact lu avant une écriture, qui augmente la version de 1. */
+function undoTo(row: ContactRow): ChangeUndo {
+  return { ...row, version: row.version + 1 };
 }
 
 /** Une relance en retard est rendue telle quelle. */
 export async function undoChange(
   id: number,
-  { version, stage, lost, followUp }: ChangeUndo,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!isStageKey(stage)) return { ok: false, error: STAGE_UNKNOWN };
-  if (followUp && !isOpen({ stage, lost })) {
-    return { ok: false, error: FOLLOW_UP_CLOSED };
+  undo: ChangeUndo,
+): Promise<UndoResult> {
+  const row = await findContact(id);
+  if (!row) return { ok: false, error: CONTACT_GONE };
+  // Une étape déjà inconnue en base n'empêche pas d'annuler le reste.
+  if (undo.stage !== row.stage && !isStageKey(undo.stage)) {
+    return { ok: false, error: STAGE_UNKNOWN };
   }
-  if (followUp && !isCalendarDate(followUp)) {
-    return { ok: false, error: DATE_UNKNOWN };
-  }
-  return (await placeContact({ id, version, stage, lost, followUp }))
+  const error = stateError(undo);
+  if (error) return { ok: false, error };
+  return (await saveContact({ ...undo, id }))
     ? { ok: true }
     : { ok: false, error: CONTACT_CHANGED };
 }
@@ -283,8 +279,5 @@ export async function completeFollowUp(
   if (!row.followUp || row.version !== version) {
     return { ok: false, error: CONTACT_CHANGED };
   }
-  const { stage, lost } = row;
-  return (await placeContact({ id, version, stage, lost, followUp }))
-    ? { ok: true, undo: undoTo(row) }
-    : { ok: false, error: CONTACT_CHANGED };
+  return change(row, { followUp });
 }
