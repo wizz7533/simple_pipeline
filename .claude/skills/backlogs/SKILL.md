@@ -39,8 +39,8 @@ Créer les issues une par une. S'arrêter à la première erreur et dire lesquel
 
 ## Suivre
 
-- Ne cocher un critère, ne modifier ou ne fermer une issue que sur demande.
-- Dans une PR vers `main`, écrire `Closes #N` pour chaque issue terminée : GitHub la ferme à la fusion.
+- Ne cocher un critère, ne modifier ou ne fermer une issue que sur demande, ou à l'étape « Clore l'issue » du skill `lot`.
+- Dans une PR vers `main`, écrire `Closes #N` pour chaque issue terminée : GitHub la ferme à la fusion. Sauf pour un lot : écrire seulement `Issue #N`, car le skill `lot` la ferme à la main après la fusion, avec la preuve.
 
 ## Comment vérifier
 
