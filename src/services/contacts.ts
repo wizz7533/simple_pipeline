@@ -7,7 +7,6 @@ import {
   listContactsToFollowUp,
   moveContact,
   placeContact,
-  replaceFollowUp,
   saveContact,
   setContactLost,
 } from "@/data/contacts";
@@ -194,16 +193,17 @@ export async function removeContact(id: number): Promise<void> {
   await deleteContact(id);
 }
 
-/** De quoi annuler un déplacement : l'état d'avant, et la version d'après. */
-export type MoveUndo = {
+/** De quoi annuler un déplacement ou une relance : l'état d'avant, et la version d'après. */
+export type ChangeUndo = {
   version: number;
   stage: string;
   lost: boolean;
   followUp: string | null;
 };
 
-export type MoveContactResult =
-  | { ok: true; undo: MoveUndo }
+/** `error` est un message à afficher. */
+export type ChangeResult =
+  | { ok: true; undo: ChangeUndo }
   | { ok: false; error: string };
 
 /** `to` est une étape, ou "lost". `version` est celle du contact affiché. */
@@ -211,7 +211,7 @@ export async function moveContactTo(
   id: number,
   version: number,
   to: string,
-): Promise<MoveContactResult> {
+): Promise<ChangeResult> {
   if (!isPlace(to)) return { ok: false, error: STAGE_UNKNOWN };
   const row = await findContact(id);
   if (!row) return { ok: false, error: CONTACT_GONE };
@@ -230,21 +230,18 @@ export async function moveContactTo(
     followUp,
   });
   if (!saved) return { ok: false, error: CONTACT_CHANGED };
-  return {
-    ok: true,
-    undo: {
-      version: version + 1,
-      stage: row.stage,
-      lost: row.lost,
-      followUp: row.followUp,
-    },
-  };
+  return { ok: true, undo: undoTo(row) };
+}
+
+/** L'état lu avant une écriture, qui augmente la version de 1. */
+function undoTo({ version, stage, lost, followUp }: ContactRow): ChangeUndo {
+  return { version: version + 1, stage, lost, followUp };
 }
 
 /** Une relance en retard est rendue telle quelle. */
-export async function undoMove(
+export async function undoChange(
   id: number,
-  { version, stage, lost, followUp }: MoveUndo,
+  { version, stage, lost, followUp }: ChangeUndo,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isStageKey(stage)) return { ok: false, error: STAGE_UNKNOWN };
   if (followUp && !isOpen({ stage, lost })) {
@@ -258,35 +255,36 @@ export async function undoMove(
     : { ok: false, error: CONTACT_CHANGED };
 }
 
-export type CompleteFollowUpResult =
-  | { ok: true }
-  | { ok: false; errors: { next: string } };
-
 /** Retards compris, la relance la plus ancienne en premier. */
 export async function getContactsToFollowUp(): Promise<Contact[]> {
   return (await listContactsToFollowUp(todayInParis())).map(toContact);
 }
 
 /**
- * `from` est la relance affichée : un double clic n'efface donc pas la suivante.
- * `next` est la prochaine date, vide s'il n'y en a pas.
+ * Marque la relance comme faite. `next` est la prochaine date, vide s'il n'y en a pas.
+ * `version` est celle du contact affiché : un double clic n'efface pas la suivante.
  */
 export async function completeFollowUp(
   id: number,
-  from: string,
+  version: number,
   next: string,
-): Promise<CompleteFollowUpResult> {
-  const to = optional(next);
-  if (to && !isCalendarDate(to)) {
-    return { ok: false, errors: { next: DATE_UNKNOWN } };
+): Promise<ChangeResult> {
+  const followUp = optional(next);
+  if (followUp && !isCalendarDate(followUp)) {
+    return { ok: false, error: DATE_UNKNOWN };
   }
   // À aujourd'hui, le contact resterait dans la liste comme si rien n'était fait.
-  if (to && to <= todayInParis()) {
-    return {
-      ok: false,
-      errors: { next: "Choisis une date après aujourd'hui." },
-    };
+  if (followUp && followUp <= todayInParis()) {
+    return { ok: false, error: "Choisis une date après aujourd'hui." };
   }
-  await replaceFollowUp(id, from, to);
-  return { ok: true };
+
+  const row = await findContact(id);
+  if (!row) return { ok: false, error: CONTACT_GONE };
+  if (!row.followUp || row.version !== version) {
+    return { ok: false, error: CONTACT_CHANGED };
+  }
+  const { stage, lost } = row;
+  return (await placeContact({ id, version, stage, lost, followUp }))
+    ? { ok: true, undo: undoTo(row) }
+    : { ok: false, error: CONTACT_CHANGED };
 }

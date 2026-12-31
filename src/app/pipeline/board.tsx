@@ -11,12 +11,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
-import { moveContactAction, undoMoveAction } from "@/app/actions";
-import { Notice } from "@/components/notice";
+import { moveContactAction } from "@/app/actions";
+import { type Message, UndoNotice } from "@/app/undo-notice";
 import { PipelineCard } from "@/components/pipeline-card";
 import { StageDot } from "@/components/stage-dot";
 import { Button } from "@/components/ui/button";
-import type { Contact, MoveUndo } from "@/services/contacts";
+import type { Contact } from "@/services/contacts";
 import { describeFollowUp } from "@/services/follow-ups";
 import {
   arrangePipeline,
@@ -29,11 +29,8 @@ import {
 import { isOpen, STAGES } from "@/services/stages";
 import { useCardDrag } from "./use-card-drag";
 
-const NOTICE_MS = 10_000;
 const LOST_GRID =
   "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]";
-
-type Message = { text: string; undo?: { id: number; state: MoveUndo } };
 
 const linkId = (id: number) => `pipeline-contact-${id}`;
 const placeLabel = (place: Place) =>
@@ -56,12 +53,6 @@ export function Board({ contacts, today }: BoardProps) {
   );
   const [message, setMessage] = useState<Message | null>(null);
   const lastMoved = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [message]);
 
   // En changeant de colonne, la carte est recréée et perd le focus.
   useEffect(() => {
@@ -86,14 +77,6 @@ export function Board({ contacts, today }: BoardProps) {
             }
           : { text: result.error },
       );
-    });
-  }
-
-  function undo({ id, state }: NonNullable<Message["undo"]>) {
-    setMessage(null);
-    startTransition(async () => {
-      const result = await undoMoveAction(id, state);
-      if (!result.ok) setMessage({ text: result.error });
     });
   }
 
@@ -239,21 +222,11 @@ export function Board({ contacts, today }: BoardProps) {
           Déposer ici : perdu
         </div>
       )}
-      <Notice
-        className="pointer-events-none fixed inset-x-3 bottom-24 z-30 *:pointer-events-auto md:bottom-6"
-        action={
-          message?.undo && (
-            <Button
-              variant="secondary"
-              onClick={() => message.undo && undo(message.undo)}
-            >
-              Annuler
-            </Button>
-          )
-        }
-      >
-        {!drag && message?.text}
-      </Notice>
+      <UndoNotice
+        message={message}
+        onChange={setMessage}
+        hidden={drag !== null}
+      />
     </div>
   );
 }

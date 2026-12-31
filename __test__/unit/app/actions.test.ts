@@ -211,42 +211,6 @@ async function addPlanned(): Promise<number> {
   return contact.id;
 }
 
-test("une relance faite vide le champ et rafraîchit la liste", async () => {
-  const id = await addPlanned();
-  expect(
-    await actions.completeFollowUpAction(
-      id,
-      "2099-12-28",
-      { attempt: 0, next: "" },
-      form({ next: "2100-01-04" }),
-    ),
-  ).toEqual({ attempt: 1, next: "" });
-  expect(refresh).toHaveBeenCalledOnce();
-  expect(await service.getContacts()).toMatchObject([
-    { followUp: "2100-01-04" },
-  ]);
-});
-
-test("une prochaine date refusée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
-  const id = await addPlanned();
-  expect(
-    await actions.completeFollowUpAction(
-      id,
-      "2099-12-28",
-      { attempt: 0, next: "" },
-      form({ next: "2020-01-01" }),
-    ),
-  ).toEqual({
-    attempt: 1,
-    next: "2020-01-01",
-    errors: { next: "Choisis une date après aujourd'hui." },
-  });
-  expect(refresh).not.toHaveBeenCalled();
-  expect(await service.getContacts()).toMatchObject([
-    { followUp: "2099-12-28" },
-  ]);
-});
-
 test("déplacer puis annuler rafraîchissent le pipeline", async () => {
   const id = await addPlanned();
   const [{ version }] = await service.getContacts();
@@ -257,7 +221,7 @@ test("déplacer puis annuler rafraîchissent le pipeline", async () => {
     { lost: true, followUp: null },
   ]);
 
-  expect(await actions.undoMoveAction(id, result.undo)).toEqual({ ok: true });
+  expect(await actions.undoChangeAction(id, result.undo)).toEqual({ ok: true });
   expect(refresh).toHaveBeenCalledTimes(2);
   expect(await service.getContacts()).toMatchObject([
     { lost: false, followUp: "2099-12-28" },
@@ -271,4 +235,32 @@ test("un déplacement refusé renvoie l'erreur et rafraîchit, pour montrer l'é
   });
   expect(refresh).toHaveBeenCalledOnce();
   expect(await service.getContacts()).toMatchObject([{ stage: "to_contact" }]);
+});
+
+test("une relance faite puis annulée rafraîchit la liste", async () => {
+  const id = await addPlanned();
+  const [{ version }] = await service.getContacts();
+  const result = await actions.completeFollowUpAction(id, version, "2100-01-04");
+  if (!result.ok) throw new Error(result.error);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2100-01-04" },
+  ]);
+
+  await actions.undoChangeAction(id, result.undo);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
+});
+
+test("une prochaine date refusée renvoie l'erreur et garde la relance", async () => {
+  const id = await addPlanned();
+  const [{ version }] = await service.getContacts();
+  expect(
+    await actions.completeFollowUpAction(id, version, "2020-01-01"),
+  ).toEqual({ ok: false, error: "Choisis une date après aujourd'hui." });
+  expect(await service.getContacts()).toMatchObject([
+    { followUp: "2099-12-28" },
+  ]);
 });

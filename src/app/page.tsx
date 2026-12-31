@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ContactCard } from "@/components/contact-card";
-import { MainNav } from "@/components/main-nav";
+import { FollowUpBadge } from "@/components/follow-up-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { getContacts, getContactsToFollowUp } from "@/services/contacts";
-import { describeFollowUp } from "@/services/follow-ups";
-import { describeStage } from "@/services/stages";
-import { CompleteFollowUpForm } from "./complete-follow-up-form";
-import { OpenContactLink } from "./contact-actions";
+import { type Contact, getContacts } from "@/services/contacts";
+import {
+  describeFollowUp,
+  quickDates,
+  todayInParis,
+} from "@/services/follow-ups";
+import { arrangeToday } from "@/services/today";
+import { AppNav } from "./app-nav";
+import { TodayList } from "./today-list";
 
 export const metadata: Metadata = {
   title: "Aujourd'hui · simple_pipeline",
@@ -18,70 +21,89 @@ export const metadata: Metadata = {
 export default function TodayPage() {
   return (
     <>
-      <MainNav current="/" />
-      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col px-6 py-8">
-        <section aria-labelledby="due-title" className="flex flex-col gap-6">
-          <h1 id="due-title" className="text-3xl font-bold tracking-tight">
-            À relancer aujourd&apos;hui
-          </h1>
-          <Suspense fallback={<p>Chargement…</p>}>
-            <FollowUpList />
-          </Suspense>
-        </section>
+      <AppNav current="/" />
+      <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 py-8 md:px-7">
+        <Suspense fallback={<p>Chargement…</p>}>
+          <Today />
+        </Suspense>
       </main>
     </>
   );
 }
 
-async function FollowUpList() {
-  // « Aujourd'hui » et la liste se lisent à chaque requête, pas au build.
+async function Today() {
+  // « Aujourd'hui » et les relances se lisent à chaque requête, pas au build.
   await connection();
-  const contacts = await getContactsToFollowUp();
-
-  if (contacts.length === 0) {
-    const isEmpty = (await getContacts()).length === 0;
-    return (
-      <>
-        <p className="text-muted-foreground">
-          Tu es à jour : aucune relance pour aujourd&apos;hui.
-        </p>
-        {isEmpty && (
-          <Link
-            href="/contacts#new-name"
-            className={`${buttonVariants()} self-start`}
-          >
-            Ajoute ton premier contact
-          </Link>
-        )}
-      </>
-    );
-  }
+  const today = todayInParis();
+  const contacts = await getContacts();
+  const { late, due, upcoming, unplanned } = arrangeToday(contacts, today);
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {contacts.map((contact) => (
-        <li key={contact.id}>
-          <ContactCard
-            name={contact.name}
-            company={contact.company ?? undefined}
-            email={contact.email ?? undefined}
-            phone={contact.phone ?? undefined}
-            stage={describeStage(contact)}
-            followUp={
-              contact.followUp ? describeFollowUp(contact.followUp) : undefined
-            }
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <TodayList
+        late={late}
+        due={due}
+        today={today}
+        dates={quickDates(today)}
+        empty={<UpToDate isEmpty={contacts.length === 0} />}
+      />
+      <div className="flex min-w-0 flex-col gap-3">
+        <SideList id="upcoming" title="À venir" contacts={upcoming} />
+        <SideList
+          id="unplanned"
+          title="Sans relance prévue"
+          contacts={unplanned}
+        />
+      </div>
+    </div>
+  );
+}
+
+function UpToDate({ isEmpty }: { isEmpty: boolean }) {
+  return (
+    <div className="flex flex-col items-start gap-4 rounded-2xl bg-accent p-6 text-accent-foreground">
+      <p>Personne n&apos;attend de relance aujourd&apos;hui.</p>
+      {isEmpty ? (
+        <Link href="/contacts#new-name" className={buttonVariants()}>
+          Ajoute ton premier contact
+        </Link>
+      ) : (
+        <Link href="/pipeline" className={buttonVariants()}>
+          Voir le pipeline
+        </Link>
+      )}
+    </div>
+  );
+}
+
+type SideListProps = { id: string; title: string; contacts: Contact[] };
+
+function SideList({ id, title, contacts }: SideListProps) {
+  if (contacts.length === 0) return null;
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className="flex flex-col gap-2 rounded-2xl bg-muted p-4"
+    >
+      <h2 id={`${id}-title`} className="font-semibold">
+        {title}
+      </h2>
+      <ul className="flex flex-col">
+        {contacts.map(({ id: contactId, name, followUp }) => (
+          <li
+            key={contactId}
+            className="flex min-h-10 items-center justify-between gap-3"
           >
-            {contact.followUp && (
-              <CompleteFollowUpForm
-                id={contact.id}
-                name={contact.name}
-                followUp={contact.followUp}
-              />
-            )}
-            <OpenContactLink id={contact.id} />
-          </ContactCard>
-        </li>
-      ))}
-    </ul>
+            <Link
+              href={`/contacts/${contactId}`}
+              className="min-w-0 truncate py-1.5 font-medium underline-offset-4 hover:underline"
+            >
+              {name}
+            </Link>
+            {followUp && <FollowUpBadge {...describeFollowUp(followUp)} />}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

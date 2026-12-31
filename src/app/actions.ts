@@ -4,15 +4,15 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   addContact,
+  type ChangeResult,
+  type ChangeUndo,
   advanceContact,
   completeFollowUp,
   loseContact,
   moveContactTo,
-  type MoveContactResult,
-  type MoveUndo,
   removeContact,
   reopenContact,
-  undoMove,
+  undoChange,
   updateContact,
   type UpdateContactErrors,
 } from "@/services/contacts";
@@ -39,12 +39,6 @@ export type EditContactState = {
     followUp?: string;
   };
   errors?: UpdateContactErrors;
-};
-
-export type CompleteFollowUpState = {
-  attempt: number;
-  next: string;
-  errors?: { next: string };
 };
 
 function readText(formData: FormData, field: string): string {
@@ -129,33 +123,27 @@ export async function moveContactAction(
   id: number,
   version: number,
   to: string,
-): Promise<MoveContactResult> {
+): Promise<ChangeResult> {
   const result = await moveContactTo(id, version, to);
   refresh();
   return result;
 }
 
-export async function undoMoveAction(
+export async function undoChangeAction(
   id: number,
-  undo: MoveUndo,
-): Promise<Awaited<ReturnType<typeof undoMove>>> {
-  const result = await undoMove(id, undo);
+  undo: ChangeUndo,
+): Promise<Awaited<ReturnType<typeof undoChange>>> {
+  const result = await undoChange(id, undo);
   refresh();
   return result;
 }
 
 export async function completeFollowUpAction(
   id: number,
-  from: string,
-  previous: CompleteFollowUpState,
-  formData: FormData,
-): Promise<CompleteFollowUpState> {
-  const next = readText(formData, "next");
-  const attempt = previous.attempt + 1;
-
-  const result = await completeFollowUp(id, from, next);
-  if (!result.ok) return { attempt, next, errors: result.errors };
-
+  version: number,
+  next: string,
+): Promise<ChangeResult> {
+  const result = await completeFollowUp(id, version, next);
   refresh();
-  return { attempt, next: "" };
+  return result;
 }

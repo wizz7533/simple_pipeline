@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { CountBadge } from "@/components/count-badge";
 import { FollowUpBadge } from "@/components/follow-up-badge";
 import { MainNav } from "@/components/main-nav";
 import { Notice } from "@/components/notice";
@@ -252,6 +253,7 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
         <Block title="Menu">
           <MainNav
             current="/contacts"
+            badge={<CountBadge count={3} label="à relancer" />}
             className="static order-none rounded-xl md:h-72"
           />
         </Block>

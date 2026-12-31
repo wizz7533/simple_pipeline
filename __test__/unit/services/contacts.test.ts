@@ -515,6 +515,12 @@ async function addWithFollowUp(name: string, followUp: string) {
 const toFollowUp = async () =>
   (await service.getContactsToFollowUp()).map(({ name }) => name);
 
+/** Marque la relance affichée comme faite. */
+async function complete(id: number, next: string) {
+  const { version } = (await service.getContact(String(id)))!;
+  return service.completeFollowUp(id, version, next);
+}
+
 test("les retards et les relances du jour sont listés, la plus ancienne en premier", async () => {
   await addWithFollowUp("Du jour", "2026-12-23");
   await addWithFollowUp("À venir", "2026-12-24");
@@ -542,9 +548,7 @@ test("une relance en retard d'un contact perdu ou signé n'est plus listée", as
 
 test("une relance faite sans nouvelle date quitte la liste, le contact reste", async () => {
   const id = await addWithFollowUp("Camille", "2026-12-20");
-  expect(await service.completeFollowUp(id, "2026-12-20", "")).toEqual({
-    ok: true,
-  });
+  expect(await complete(id, "")).toMatchObject({ ok: true });
   expect(await toFollowUp()).toEqual([]);
   expect(await service.getContacts()).toMatchObject([
     { ...fiche, name: "Camille", stage: "to_contact", followUp: null },
@@ -555,8 +559,8 @@ test("une relance faite avec une nouvelle date est reprogrammée", async () => {
   const id = await addWithFollowUp("Camille", "2026-12-23");
   await addWithFollowUp("Sacha", "2026-12-23");
   expect(
-    await service.completeFollowUp(id, "2026-12-23", "2026-12-24"),
-  ).toEqual({ ok: true });
+    await complete(id, "2026-12-24"),
+  ).toMatchObject({ ok: true });
   expect(await toFollowUp()).toEqual(["Sacha"]);
   expect(await camille(id)).toMatchObject({ followUp: "2026-12-24" });
 });
@@ -567,17 +571,21 @@ test.each([
   ["2026-02-30", "Cette date n'existe pas."],
 ])("la prochaine relance %s est refusée", async (next, message) => {
   const id = await addWithFollowUp("Camille", "2026-12-20");
-  expect(await service.completeFollowUp(id, "2026-12-20", next)).toEqual({
+  expect(await complete(id, next)).toEqual({
     ok: false,
-    errors: { next: message },
+    error: message,
   });
   expect(await camille(id)).toMatchObject({ followUp: "2026-12-20" });
 });
 
 test("un double clic n'efface pas la relance reprogrammée", async () => {
   const id = await addWithFollowUp("Camille", "2026-12-20");
-  await service.completeFollowUp(id, "2026-12-20", "2026-12-28");
-  await service.completeFollowUp(id, "2026-12-20", "");
+  const { version } = (await service.getContact(String(id)))!;
+  await service.completeFollowUp(id, version, "2026-12-28");
+  expect(await service.completeFollowUp(id, version, "")).toEqual({
+    ok: false,
+    error: expect.stringContaining("modifié entre-temps"),
+  });
   expect(await camille(id)).toMatchObject({ followUp: "2026-12-28" });
 });
 
@@ -585,7 +593,7 @@ test.each<[string, (id: number) => Promise<unknown>]>([
   ["la fiche", (id) => update(id, { ...fiche, name: "Alix" })],
   ["l'étape", (id) => service.advanceContact(id, "to_contact")],
   ["« Perdu »", (id) => service.loseContact(id)],
-  ["la relance", (id) => service.completeFollowUp(id, "2026-12-28", "")],
+  ["la relance", (id) => complete(id, "")],
 ])(
   "une fiche ouverte avant un changement ailleurs (%s) est refusée et n'écrase rien",
   async (_, change) => {
@@ -760,7 +768,7 @@ test("annuler un déplacement rend l'étape et la relance, même en retard", asy
     "lost",
   );
   if (!moved.ok) throw new Error(moved.error);
-  expect(await service.undoMove(contact.id, moved.undo)).toEqual({ ok: true });
+  expect(await service.undoChange(contact.id, moved.undo)).toEqual({ ok: true });
   expect(await service.getContact(String(contact.id))).toMatchObject({
     stage: "meeting",
     lost: false,
@@ -777,7 +785,7 @@ test("annuler n'écrase pas un changement fait après le déplacement", async ()
   );
   if (!moved.ok) throw new Error(moved.error);
   await service.advanceContact(contact.id, "contacted");
-  expect(await service.undoMove(contact.id, moved.undo)).toMatchObject({
+  expect(await service.undoChange(contact.id, moved.undo)).toMatchObject({
     ok: false,
   });
   expect(await service.getContact(String(contact.id))).toMatchObject({
@@ -793,7 +801,21 @@ test.each([
 ])("annuler vers un état impossible est refusé : %o", async (before) => {
   const contact = await addPlanned("2026-12-28");
   expect(
-    await service.undoMove(contact.id, { version: contact.version, ...before }),
+    await service.undoChange(contact.id, { version: contact.version, ...before }),
   ).toMatchObject({ ok: false });
   expect(await service.getContact(String(contact.id))).toEqual(contact);
+});
+
+test("annuler une relance faite la rend à sa date, même en retard", async () => {
+  const id = await addWithFollowUp("Camille", "2026-12-20");
+  const done = await complete(id, "2026-12-30");
+  if (!done.ok) throw new Error(done.error);
+  expect(await service.undoChange(id, done.undo)).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject({ followUp: "2026-12-20" });
+});
+
+test("un contact sans relance n'a rien à marquer comme fait", async () => {
+  const id = await addCamille();
+  expect(await complete(id, "2026-12-30")).toMatchObject({ ok: false });
+  expect(await camille(id)).toMatchObject({ followUp: null });
 });

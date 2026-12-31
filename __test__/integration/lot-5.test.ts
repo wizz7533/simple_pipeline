@@ -51,7 +51,7 @@ const section = (name: string) => page.getByRole("region", { name });
 const due = () => section("À relancer aujourd'hui");
 const contacts = () => section("Tous les contacts");
 const openContacts = () => page.goto(new URL("/contacts", page.url()).href);
-const done = () => due().getByRole("button", { name: "Relance faite" });
+const done = () => due().getByRole("button", { name: "C'est fait" });
 const upToDate = () => due().getByText("Tu es à jour");
 
 test("l'accueil liste les retards et les relances du jour, la plus ancienne en premier", async () => {
@@ -71,6 +71,7 @@ test("une relance faite sans nouvelle date quitte la liste, le contact reste", a
   await addWithFollowUp("Camille Exemple", todayInParis());
   await page.goto(app!.url);
   await done().click();
+  await due().getByRole("button", { name: "Plus de relance" }).click();
 
   await upToDate().waitFor();
   expect(await due().getByRole("article").count()).toBe(0);
@@ -83,8 +84,9 @@ test("une relance faite sans nouvelle date quitte la liste, le contact reste", a
 test("une relance faite avec une nouvelle date l'affiche sur la carte", async () => {
   await addWithFollowUp("Camille Exemple", todayInParis());
   await page.goto(app!.url);
-  await due().getByLabel("Prochaine relance (facultatif)").fill("2099-12-28");
   await done().click();
+  await due().getByLabel("Autre date").fill("2099-12-28");
+  await due().getByRole("button", { name: "Valider" }).click();
 
   await upToDate().waitFor();
   await openContacts();

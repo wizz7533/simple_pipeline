@@ -3,6 +3,10 @@ const RealDate = Date;
 const offset = RealDate.parse(process.env.TEST_NOW) - RealDate.now();
 
 globalThis.Date = class extends RealDate {
+  // Next.js recopie les propriétés propres de Date, pas celles héritées.
+  static UTC = RealDate.UTC;
+  static parse = RealDate.parse;
+
   constructor(...args) {
     if (args.length === 0) super(RealDate.now() + offset);
     else super(...args);
