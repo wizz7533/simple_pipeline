@@ -436,6 +436,16 @@ test("perdre un contact efface sa relance, le rouvrir ne la rétablit pas", asyn
   expect(await camille(id)).toMatchObject({ lost: false, followUp: null });
 });
 
+test("rouvrir un contact déjà ouvert ne change rien", async () => {
+  const id = await addCamille();
+  await service.loseContact(id);
+  await service.reopenContact(id);
+  await update(id, { ...fiche, followUp: "2026-12-28" });
+  const before = await camille(id);
+  await service.reopenContact(id);
+  expect(await camille(id)).toEqual(before);
+});
+
 test("un contact « Signé » ou « Perdu » refuse une relance", async () => {
   const refused = {
     ok: false,

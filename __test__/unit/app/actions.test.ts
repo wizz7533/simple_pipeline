@@ -122,3 +122,25 @@ test("un email mal formé renvoie l'erreur, garde la saisie et ne rafraîchit pa
   expect(redirect).not.toHaveBeenCalled();
   expect(await service.getContacts()).toEqual([contact]);
 });
+
+test("avancer, perdre et rouvrir un contact rafraîchissent la liste", async () => {
+  const { contact } = await openCard();
+  const { id } = contact;
+  const steps: [() => Promise<void>, object][] = [
+    [
+      () => actions.advanceContactAction(id, "to_contact"),
+      { stage: "contacted", lost: false },
+    ],
+    [() => actions.loseContactAction(id), { stage: "contacted", lost: true }],
+    [
+      () => actions.reopenContactAction(id),
+      { stage: "contacted", lost: false },
+    ],
+  ];
+  for (const [act, expected] of steps) {
+    refresh.mockClear();
+    await act();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(await service.getContacts()).toMatchObject([expected]);
+  }
+});

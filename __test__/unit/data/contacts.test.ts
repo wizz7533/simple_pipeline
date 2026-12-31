@@ -9,7 +9,9 @@ import {
   findContact,
   insertContact,
   listContacts,
+  moveContact,
   saveContact,
+  setContactLost,
 } from "@/data/contacts";
 
 let dir: string;
@@ -179,4 +181,42 @@ test("un téléphone effacé est relu comme absent", async () => {
 
 test("un contact absent est renvoyé comme `null`", async () => {
   expect(await findContact(999, database)).toBeNull();
+});
+
+test("un contact n'avance que depuis l'étape attendue", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  const keep = { keepFollowUp: true };
+  await moveContact(1, "contacted", "meeting", keep, database);
+  expect(await findContact(1, database)).toMatchObject({ version: 1 });
+  await moveContact(1, "meeting", "proposal", keep, database);
+  expect(await findContact(1, database)).toMatchObject({ stage: "proposal" });
+});
+
+test("un contact perdu et son étape sont conservés après réouverture de la base", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  await setContactLost(1, true, database);
+  database.close();
+  database = openDatabase(url);
+  expect(await findContact(1, database)).toMatchObject({
+    stage: "meeting",
+    lost: true,
+  });
+});
+
+test("rouvrir un contact déjà ouvert ne change rien", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "meeting" },
+    database,
+  );
+  const contact = (await findContact(1, database))!;
+  await saveContact({ ...contact, followUp: "2026-12-28" }, database);
+  const before = await findContact(1, database);
+  await setContactLost(1, false, database);
+  expect(await findContact(1, database)).toEqual(before);
 });

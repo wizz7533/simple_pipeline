@@ -25,11 +25,11 @@ Depuis la liste, j'ouvre un contact. J'ajoute son email et son téléphone, ou j
 Livré : `1f36583`.
 
 Chaque carte montre l'étape du contact : À contacter, Contacté, Rendez-vous, Proposition, Signé. Un bouton le passe à la suivante, et je peux corriger l'étape dans la fiche. À toute étape ouverte (avant « Signé »), je peux le marquer « Perdu », puis le rouvrir.
-- [ ] Étant donné un contact nouveau ou créé avant ce lot, quand j'ouvre la liste, alors il est à « À contacter ».
-- [ ] Étant donné un contact à une étape ouverte, quand je clique sur « Étape suivante », alors il passe à la suivante ; à « Signé », le bouton n'est plus proposé.
-- [ ] Étant donné un contact à n'importe quelle étape ouverte, quand je le marque « Perdu », alors il passe à « Perdu » et ne peut plus avancer.
-- [ ] Étant donné un contact « Perdu », quand je le rouvre, alors il revient à l'étape où il était avant d'être perdu.
-- [ ] Étant donné un changement d'étape, quand je redémarre l'app, alors l'étape est conservée.
+- [x] Étant donné un contact nouveau ou créé avant ce lot, quand j'ouvre la liste, alors il est à « À contacter ».
+- [x] Étant donné un contact à une étape ouverte, quand je clique sur « Étape suivante », alors il passe à la suivante ; à « Signé », le bouton n'est plus proposé.
+- [x] Étant donné un contact à n'importe quelle étape ouverte, quand je le marque « Perdu », alors il passe à « Perdu » et ne peut plus avancer.
+- [x] Étant donné un contact « Perdu », quand je le rouvre, alors il revient à l'étape où il était avant d'être perdu.
+- [x] Étant donné un changement d'étape, quand je redémarre l'app, alors l'étape est conservée.
 
 ## Lot 4 : Planifier une relance
 Livré : `893cfa3`.
