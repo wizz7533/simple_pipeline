@@ -23,7 +23,7 @@ export function ContactCard({
   return (
     <article className="rounded-lg border bg-card px-3.5 py-3 text-sm text-card-foreground">
       <div className="flex items-baseline justify-between gap-3">
-        <h4 className="text-base font-semibold">{name}</h4>
+        <h4 className="min-w-0 text-base font-semibold wrap-anywhere">{name}</h4>
         {stage && (
           <p
             className={`shrink-0 font-medium ${stage.lost ? "text-muted-foreground" : ""}`}
@@ -32,7 +32,9 @@ export function ContactCard({
           </p>
         )}
       </div>
-      {company && <p className="text-muted-foreground">{company}</p>}
+      {company && (
+        <p className="text-muted-foreground wrap-anywhere">{company}</p>
+      )}
       {stage && (
         <div
           role="img"

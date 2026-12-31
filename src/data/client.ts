@@ -4,12 +4,15 @@ import { createClient, type Client } from "@libsql/client";
 
 const DEFAULT_URL = "file:data/pipeline.db";
 
+// Attente si un autre programme utilise le fichier. Sans effet sur une base distante.
+const BUSY_TIMEOUT_MS = 5_000;
+
 export function openDatabase(url: string, authToken?: string): Client {
   // SQLite crée le fichier, mais pas le dossier qui le contient.
   if (url.startsWith("file:")) {
     mkdirSync(dirname(url.slice("file:".length)), { recursive: true });
   }
-  return createClient({ url, authToken });
+  return createClient({ url, authToken, timeout: BUSY_TIMEOUT_MS });
 }
 
 let database: Client | undefined;

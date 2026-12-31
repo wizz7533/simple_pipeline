@@ -83,7 +83,7 @@ test("une date passée affiche l'erreur sous le champ et ne change rien", async 
   );
   expect(await field().inputValue()).toBe("2020-01-01");
 
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await card().getByText("28/12/2099", { exact: true }).waitFor();
 });
 
@@ -94,7 +94,7 @@ test("effacer la date retire la relance de la carte", async () => {
   await field().fill("");
   await button("Enregistrer").click();
 
-  await page.waitForURL(`${app!.url}/`);
+  await page.waitForURL(`${app!.url}/contacts`);
   await card().waitFor();
   await card().getByText("Relance").waitFor({ state: "detached" });
 });
@@ -116,7 +116,7 @@ test.each([
   ["arriver à « Signé »", "Étape suivante", "Signé"],
 ])("%s efface la relance de la carte", async (_, action, label) => {
   await save({ stage: "proposal", followUp: "2099-12-28" });
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await card().getByText("28/12/2099", { exact: true }).waitFor();
   await button(action).click();
   await card().getByText(label, { exact: true }).waitFor();

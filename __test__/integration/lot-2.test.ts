@@ -75,7 +75,7 @@ async function fillCoordinates() {
 }
 
 test("depuis la liste, la fiche complétée met la carte à jour", async () => {
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   expect(await card("Camille").textContent()).not.toContain("Email");
   await openCard();
   await field("Nom").fill("Camille Exemple");
@@ -109,19 +109,19 @@ test("un email mal formé affiche l'erreur sous le champ et ne change pas la car
   expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
   expect(await field("Email").inputValue()).toBe("camille@example..com");
 
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await card("Camille").getByText(EMAIL).waitFor();
 });
 
 test("vider le téléphone le retire de la carte", async () => {
   await fillCoordinates();
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await card("Camille").getByText(PHONE).waitFor();
   await openCard();
   await field("Téléphone").fill("");
   await button("Enregistrer").click();
 
-  await page.waitForURL(`${app!.url}/`);
+  await page.waitForURL(`${app!.url}/contacts`);
   await card("Camille").getByText(EMAIL).waitFor();
   await card("Camille").getByText("Téléphone").waitFor({ state: "detached" });
 });
@@ -133,12 +133,13 @@ test("depuis une fiche inexistante, on peut créer un contact ou revenir à l'ac
   await page.goto(`${app!.url}/contacts/999999`);
   await missing.waitFor();
   await link("Revenir à l'accueil").click();
-  await card("Camille").waitFor();
+  await page.waitForURL(`${app!.url}/`);
+  await page.getByText("Tu es à jour").waitFor();
 
   await page.goto(`${app!.url}/contacts/999999`);
   await missing.waitFor();
   await link("Créer le contact").click();
-  await page.waitForURL(`${app!.url}/#new-name`);
+  await page.waitForURL(`${app!.url}/contacts#new-name`);
   await page.locator("#new-name:focus").waitFor();
   await page.keyboard.type("Sacha Exemple");
   await button("Ajouter le contact").click();

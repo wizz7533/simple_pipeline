@@ -1,4 +1,4 @@
-# Pipeline en 5 lots, du contact à la relance
+# Pipeline en 6 lots, du contact à la relance
 
 Chaque lot va de l'écran à la base et se livre seul, dans l'ordre. Les tests du service sont écrits avant le code.
 
@@ -50,6 +50,15 @@ En haut de l'accueil, je vois qui relancer aujourd'hui, retards compris. Je cont
 - [x] Étant donné une relance du jour, quand je la marque comme faite avec une nouvelle date, alors la carte affiche cette date.
 - [x] Étant donné aucune relance due, quand j'ouvre l'accueil, alors un message me dit que je suis à jour.
 - [x] Étant donné qu'il est 0 h 30 à Paris, quand j'ouvre l'accueil, alors « aujourd'hui » est la date de Paris, même si le serveur est en UTC.
+
+## Lot 6 : Séparer Aujourd'hui, Contacts et Pipeline
+Une barre en haut mène à trois écrans. Aujourd'hui, l'accueil, liste les relances dues. Contacts porte le formulaire d'ajout et la liste complète, qui quittent l'accueil. Pipeline range les contacts par étape, les perdus à part. Après « Enregistrer », la fiche ramène à Contacts.
+- [x] Étant donné un des trois écrans, quand je clique sur un autre dans la barre, alors il s'affiche et son lien est marqué actif.
+- [x] Étant donné des relances dues et d'autres contacts, quand j'ouvre Aujourd'hui, alors je ne vois que les relances dues.
+- [x] Étant donné l'écran Contacts, quand j'ajoute un contact, alors il apparaît en tête de liste.
+- [x] Étant donné des contacts à plusieurs étapes, quand j'ouvre Pipeline, alors chacun est dans sa colonne et le nombre est juste.
+- [x] Étant donné un contact ouvert, quand je clique sur « Étape suivante » dans Pipeline, alors il change de colonne.
+- [x] Étant donné un contact perdu, quand je le rouvre dans Pipeline, alors il revient dans la colonne de son étape.
 
 ## Hors de ces lots
 - Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.

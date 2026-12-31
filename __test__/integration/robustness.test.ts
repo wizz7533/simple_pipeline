@@ -56,7 +56,7 @@ const errorPage = () =>
 test("base en panne à l'affichage : un message, puis « Réessayer » suffit", async () => {
   await breakDatabase();
   try {
-    await page.goto(app!.url);
+    await page.goto(`${app!.url}/contacts`);
     await errorPage().waitFor();
   } finally {
     await repairDatabase();
@@ -66,7 +66,7 @@ test("base en panne à l'affichage : un message, puis « Réessayer » suffit", 
 });
 
 test("base en panne à l'enregistrement : un message, puis « Réessayer » suffit", async () => {
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await card().waitFor();
   await breakDatabase();
   try {
@@ -114,7 +114,7 @@ test("un double clic sur « Enregistrer » n'affiche pas d'erreur", async () => 
 
 test("une étape inconnue en base s'affiche et se corrige dans la fiche", async () => {
   await getDatabase().execute("update contacts set stage = 'ancienne'");
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await page.getByText("Étape inconnue", { exact: true }).waitFor();
   expect(await button("Étape suivante").count()).toBe(0);
 

@@ -17,6 +17,12 @@ L'app est servie sur http://localhost:3000. La page `/exemple` teste les routes 
 La base SQLite est créée dans `data/pipeline.db` (non versionné) à la première requête.
 Pour changer de base, copier `.env.example` vers `.env.local`.
 
+## Écrans
+
+- `/` : Aujourd'hui, les relances en retard et du jour.
+- `/contacts` : ajouter un contact et voir la liste complète. `/contacts/<id>` ouvre sa fiche.
+- `/pipeline` : les contacts rangés par étape.
+
 ## Vérifier
 
 ```bash

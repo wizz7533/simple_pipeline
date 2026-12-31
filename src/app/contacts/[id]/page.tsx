@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cn } from "cn";
+import { MainNav } from "@/components/main-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { getContact } from "@/services/contacts";
 import { isOpen } from "@/services/stages";
@@ -14,11 +15,14 @@ export const metadata: Metadata = {
 
 export default function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-6 py-8">
-      <Suspense fallback={<p>Chargement…</p>}>
-        <ContactDetails params={params} />
-      </Suspense>
-    </main>
+    <>
+      <MainNav current="/contacts" />
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-6 py-8">
+        <Suspense fallback={<p>Chargement…</p>}>
+          <ContactDetails params={params} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -58,7 +62,7 @@ function MissingContact() {
         l&apos;accueil.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Link href="/#new-name" className={buttonVariants()}>
+        <Link href="/contacts#new-name" className={buttonVariants()}>
           Créer le contact
         </Link>
         <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
