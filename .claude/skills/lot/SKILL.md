@@ -1,6 +1,6 @@
 ---
 name: lot
-description: Traiter un lot de lots.md selon le process du projet : plan validé, TDD, preuves, puis proposition de PR. Utiliser quand l'utilisateur tape « /lot N » ou demande de traiter un lot.
+description: Traiter un lot de LOTS.md selon le process du projet : plan validé, TDD, preuves, puis proposition de PR. Utiliser quand l'utilisateur tape « /lot N » ou demande de traiter un lot.
 ---
 
 ## lot - Notre façon de développer un lot.
