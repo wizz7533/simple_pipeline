@@ -46,7 +46,7 @@ const shown = (label: string) =>
   page.getByRole("article").getByText(label, { exact: true });
 
 test("un contact ajouté est à « À contacter »", async () => {
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await page.getByLabel("Nom", { exact: true }).fill("Camille Exemple");
   await button("Ajouter le contact").click();
   await shown("À contacter").waitFor();
@@ -54,7 +54,7 @@ test("un contact ajouté est à « À contacter »", async () => {
 
 test("« Étape suivante » mène jusqu'à « Signé », où le bouton disparaît", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await shown("À contacter").waitFor();
   for (const label of ["Contacté", "Rendez-vous", "Proposition", "Signé"]) {
     await button("Étape suivante").click();
@@ -71,7 +71,7 @@ test.each(STAGES.slice(0, -1).map(({ label }, index) => ({ label, index })))(
     const [{ id }] = await getContacts();
     for (const { key } of STAGES.slice(0, index)) await advanceContact(id, key);
 
-    await page.goto(app!.url);
+    await page.goto(`${app!.url}/contacts`);
     await shown(label).waitFor();
     await button("Marquer perdu").click();
     await shown("Perdu").waitFor();

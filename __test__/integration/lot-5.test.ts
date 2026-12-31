@@ -49,7 +49,8 @@ async function addWithFollowUp(name: string, followUp: string) {
 
 const section = (name: string) => page.getByRole("region", { name });
 const due = () => section("À relancer aujourd'hui");
-const contacts = () => section("Contacts");
+const contacts = () => section("Tous les contacts");
+const openContacts = () => page.goto(new URL("/contacts", page.url()).href);
 const done = () => due().getByRole("button", { name: "Relance faite" });
 const upToDate = () => due().getByText("Tu es à jour");
 
@@ -73,6 +74,7 @@ test("une relance faite sans nouvelle date quitte la liste, le contact reste", a
 
   await upToDate().waitFor();
   expect(await due().getByRole("article").count()).toBe(0);
+  await openContacts();
   const card = contacts().getByRole("article");
   await card.getByRole("heading", { name: "Camille Exemple" }).waitFor();
   expect(await card.getByText("Relance").count()).toBe(0);
@@ -85,6 +87,7 @@ test("une relance faite avec une nouvelle date l'affiche sur la carte", async ()
   await done().click();
 
   await upToDate().waitFor();
+  await openContacts();
   await contacts().getByText("28/12/2099", { exact: true }).waitFor();
 });
 
@@ -109,9 +112,10 @@ test.each([
     });
     try {
       await page.goto(server.url);
-      await contacts().getByRole("article").waitFor();
       await (isDue ? done() : upToDate()).waitFor();
       expect(await due().getByRole("article").count()).toBe(isDue ? 1 : 0);
+      await openContacts();
+      await contacts().getByRole("article").waitFor();
       expect(
         await contacts().getByText("Aujourd'hui", { exact: true }).count(),
       ).toBe(isDue ? 1 : 0);

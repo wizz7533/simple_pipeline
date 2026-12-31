@@ -16,7 +16,7 @@ export function ContactForm() {
     initialState,
   );
 
-  // « Créer le contact » mène à /#new-name : Next.js fait défiler sans donner le focus.
+  // « Créer le contact » mène à /contacts#new-name : Next.js fait défiler sans donner le focus.
   useEffect(() => {
     if (window.location.hash === "#new-name") {
       document.getElementById("new-name")?.focus();

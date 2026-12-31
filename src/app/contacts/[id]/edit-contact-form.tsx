@@ -141,7 +141,10 @@ function EditForm({ id, version, initialValues }: EditContactFormProps) {
         <Button type="submit" disabled={pending}>
           Enregistrer
         </Button>
-        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link
+          href="/contacts"
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
           Annuler
         </Link>
       </div>

@@ -16,6 +16,7 @@ import {
   isStageKey,
   nextStage,
   type Progress,
+  type StageKey,
   STAGES,
 } from "@/services/stages";
 
@@ -84,6 +85,28 @@ export async function addContact(input: {
 
 export async function getContacts(): Promise<Contact[]> {
   return (await listContacts()).map(toContact);
+}
+
+export type Pipeline = {
+  /** Une par étape, dans l'ordre, même vide. */
+  columns: { key: StageKey; label: string; contacts: Contact[] }[];
+  lost: Contact[];
+  /** Étape en base absente de `STAGES` : à corriger dans la fiche. */
+  unknown: Contact[];
+};
+
+export async function getPipeline(): Promise<Pipeline> {
+  const contacts = await getContacts();
+  const active = contacts.filter(({ lost }) => !lost);
+  return {
+    columns: STAGES.map(({ key, label }) => ({
+      key,
+      label,
+      contacts: active.filter(({ stage }) => stage === key),
+    })),
+    lost: contacts.filter(({ lost }) => lost),
+    unknown: active.filter(({ stage }) => stage === null),
+  };
 }
 
 /** `id` vient de l'adresse de la page : il peut être n'importe quel texte. */

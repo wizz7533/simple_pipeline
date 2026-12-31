@@ -86,7 +86,7 @@ async function openCard() {
   return { contact, state: { attempt: 0, version: contact.version, values } };
 }
 
-test("une fiche valide est enregistrée, rafraîchit la liste et ramène à l'accueil", async () => {
+test("une fiche valide est enregistrée, rafraîchit la liste et ramène aux contacts", async () => {
   const { contact, state } = await openCard();
   const values = {
     name: "Camille Exemple",
@@ -96,9 +96,9 @@ test("une fiche valide est enregistrée, rafraîchit la liste et ramène à l'ac
   };
   await expect(
     actions.updateContactAction(contact.id, state, form(values)),
-  ).rejects.toThrow("redirection vers /");
+  ).rejects.toThrow("redirection vers /contacts");
   expect(refresh).toHaveBeenCalledOnce();
-  expect(redirect).toHaveBeenCalledExactlyOnceWith("/");
+  expect(redirect).toHaveBeenCalledExactlyOnceWith("/contacts");
   expect(await service.getContacts()).toMatchObject([values]);
 });
 
@@ -161,7 +161,7 @@ test("une relance choisie dans la fiche est enregistrée", async () => {
       state,
       form({ ...plannedValues, followUp: "2099-12-28" }),
     ),
-  ).rejects.toThrow("redirection vers /");
+  ).rejects.toThrow("redirection vers /contacts");
   expect(await service.getContacts()).toMatchObject([
     { followUp: "2099-12-28" },
   ]);
@@ -195,7 +195,7 @@ test("une fiche envoyée sans champ de relance garde la relance", async () => {
       { attempt: 0, version, values: plannedValues },
       form({ ...plannedValues, name: "Alix" }),
     ),
-  ).rejects.toThrow("redirection vers /");
+  ).rejects.toThrow("redirection vers /contacts");
   expect(await service.getContacts()).toMatchObject([
     { name: "Alix", followUp: "2099-12-28" },
   ]);

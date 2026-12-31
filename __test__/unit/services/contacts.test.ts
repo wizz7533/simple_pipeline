@@ -446,6 +446,44 @@ test("rouvrir un contact déjà ouvert ne change rien", async () => {
   expect(await camille(id)).toEqual(before);
 });
 
+test("le pipeline range chaque contact dans la colonne de son étape", async () => {
+  const id = await addCamille();
+  await update(id, { ...fiche, stage: "meeting" });
+  await service.addContact({ name: "Sacha", company: "" });
+  await service.addContact({ name: "Alix", company: "" });
+
+  const { columns, lost, unknown } = await service.getPipeline();
+  expect(
+    columns.map(({ key, label, contacts }) => [
+      key,
+      label,
+      contacts.map(({ name }) => name),
+    ]),
+  ).toEqual([
+    ["to_contact", "À contacter", ["Alix", "Sacha"]],
+    ["contacted", "Contacté", []],
+    ["meeting", "Rendez-vous", ["Camille"]],
+    ["proposal", "Proposition", []],
+    ["signed", "Signé", []],
+  ]);
+  expect(lost).toEqual([]);
+  expect(unknown).toEqual([]);
+});
+
+test("dans le pipeline, un contact perdu est à part, puis revient à son étape", async () => {
+  const id = await addCamille();
+  await update(id, { ...fiche, stage: "proposal" });
+  await service.loseContact(id);
+  let pipeline = await service.getPipeline();
+  expect(pipeline.lost).toMatchObject([{ id, stage: "proposal" }]);
+  expect(pipeline.columns.flatMap(({ contacts }) => contacts)).toEqual([]);
+
+  await service.reopenContact(id);
+  pipeline = await service.getPipeline();
+  expect(pipeline.lost).toEqual([]);
+  expect(pipeline.columns[3].contacts).toMatchObject([{ id }]);
+});
+
 test("un contact « Signé » ou « Perdu » refuse une relance", async () => {
   const refused = {
     ok: false,
@@ -594,6 +632,18 @@ test("une étape inconnue en base n'empêche pas d'afficher la liste", async () 
     { name: "Sacha", stage: "to_contact" },
     { name: "Camille", stage: null },
   ]);
+});
+
+test("dans le pipeline, une étape inconnue est signalée à part, sauf si le contact est perdu", async () => {
+  const id = await addWithUnknownStage();
+  let pipeline = await service.getPipeline();
+  expect(pipeline.unknown).toMatchObject([{ id }]);
+  expect(pipeline.columns.flatMap(({ contacts }) => contacts)).toEqual([]);
+
+  await service.loseContact(id);
+  pipeline = await service.getPipeline();
+  expect(pipeline.unknown).toEqual([]);
+  expect(pipeline.lost).toMatchObject([{ id }]);
 });
 
 test("une étape inconnue en base se corrige dans la fiche", async () => {

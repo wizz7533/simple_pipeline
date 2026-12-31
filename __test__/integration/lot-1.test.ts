@@ -44,7 +44,7 @@ async function submit(name: string) {
 }
 
 test("deux contacts saisis s'affichent, le dernier en tête", async () => {
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await submit("Camille Exemple");
   await names().getByText("Camille Exemple").waitFor();
   await submit("Sacha Exemple");
@@ -59,7 +59,7 @@ test("deux contacts saisis s'affichent, le dernier en tête", async () => {
 test.each(["", "   "])(
   "un nom vide (%j) affiche l'erreur sous le champ et n'ajoute rien",
   async (name) => {
-    await page.goto(app!.url);
+    await page.goto(`${app!.url}/contacts`);
     await submit(name);
 
     const error = page.getByText("Le nom est obligatoire.");
@@ -79,7 +79,7 @@ test.each(["", "   "])(
 
 test("annuler la suppression garde le contact", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await button("Supprimer le contact").click();
   await button("Annuler").click();
   await page.getByRole("alertdialog").waitFor({ state: "hidden" });
@@ -90,7 +90,7 @@ test("annuler la suppression garde le contact", async () => {
 
 test("confirmer supprime le contact, même après rechargement", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
-  await page.goto(app!.url);
+  await page.goto(`${app!.url}/contacts`);
   await button("Supprimer le contact").click();
   await button("Supprimer").click();
   await page.getByText("Ajoute ton premier contact").waitFor();

@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { MainNav } from "@/components/main-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -213,6 +214,20 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        </Block>
+
+        <Block title="Barre de navigation">
+          <MainNav current="/contacts" />
+        </Block>
+
+        <Block title="Carte compacte, pour Pipeline">
+          <ContactCard
+            name="Camille Exemple"
+            company="Atelier Modèle"
+            followUp={{ label: "28/12/2026", due: false }}
+          >
+            <Button>Étape suivante</Button>
+          </ContactCard>
         </Block>
 
         <Block title="Carte de contact">

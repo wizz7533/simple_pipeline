@@ -94,7 +94,7 @@ export async function updateContactAction(
 
   // Efface les pages gardées par le navigateur, dont les valeurs sont périmées.
   refresh();
-  redirect("/");
+  redirect("/contacts");
 }
 
 export async function removeContactAction(id: number): Promise<void> {

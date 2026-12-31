@@ -30,10 +30,16 @@ test("/exemple interroge la base à la requête", async () => {
   expect(existsSync(file)).toBe(true);
 });
 
-test("/ affiche le titre", async () => {
-  const response = await get("/");
+test.each([
+  ["/", "À relancer aujourd&#x27;hui"],
+  ["/contacts", "Contacts"],
+  ["/pipeline", "Pipeline"],
+])("%s affiche son titre", async (path, title) => {
+  const response = await get(path);
   expect(response.status).toBe(200);
-  expect(await response.text()).toMatch(/<h1[^>]*>simple_pipeline<\/h1>/);
+  expect(await response.text()).toMatch(
+    new RegExp(`<h1[^>]*>${title}</h1>`),
+  );
 });
 
 test("/design-system affiche les versions claire et sombre", async () => {
