@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { openDatabase } from "@/data/client";
 import {
   deleteContact,
+  findContact,
   insertContact,
   listContacts,
   saveContact,
@@ -144,4 +145,38 @@ test("une version dépassée n'écrase pas le contact", async () => {
   expect(await listContacts(database)).toMatchObject([
     { name: "Alix", version: opened.version + 1 },
   ]);
+});
+
+test("l'email et le téléphone enregistrés sont relus, sans toucher aux autres contacts", async () => {
+  for (const name of ["Camille", "Sacha"]) {
+    await insertContact({ name, company: null, stage: "to_contact" }, database);
+  }
+  const coordinates = { email: "camille@example.com", phone: "01 99 00 12 34" };
+  const camille = (await findContact(1, database))!;
+  await saveContact({ ...camille, ...coordinates }, database);
+
+  expect(await findContact(1, database)).toMatchObject(coordinates);
+  expect(await findContact(2, database)).toMatchObject({
+    name: "Sacha",
+    email: null,
+    phone: null,
+  });
+});
+
+test("un téléphone effacé est relu comme absent", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
+  const phone = "01 99 00 12 34";
+  await saveContact({ ...(await findContact(1, database))!, phone }, database);
+  const filled = (await findContact(1, database))!;
+  expect(filled.phone).toBe(phone);
+
+  await saveContact({ ...filled, phone: null }, database);
+  expect(await findContact(1, database)).toMatchObject({ phone: null });
+});
+
+test("un contact absent est renvoyé comme `null`", async () => {
+  expect(await findContact(999, database)).toBeNull();
 });
