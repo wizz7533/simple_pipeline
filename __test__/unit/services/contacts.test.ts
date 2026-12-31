@@ -178,7 +178,20 @@ test("un champ facultatif vidé est enregistré comme absent", async () => {
   });
 });
 
-test.each(["camille", "camille@", "@example.com", "camille@example", "a b@example.com", "a@b@example.com"])(
+test.each([
+  "camille",
+  "camille@",
+  "@example.com",
+  "camille@example",
+  "a b@example.com",
+  "a@b@example.com",
+  "camille@example..com",
+  "camille@.example.com",
+  "camille@example.com.",
+  "camille@example.com,",
+  "camille..a@example.com",
+  ".camille@example.com",
+])(
   "l'email %j est refusé et l'ancienne fiche est conservée",
   async (email) => {
     const id = await addCamille();
@@ -187,6 +200,15 @@ test.each(["camille", "camille@", "@example.com", "camille@example", "a b@exampl
       await update(id, { ...fiche, name: "Autre", email }),
     ).toEqual({ ok: false, errors: { email: "L'email n'est pas valide." } });
     expect(await service.getContact(String(id))).toMatchObject({ id, ...fiche });
+  },
+);
+
+test.each(["camille+pro@example.co.uk", "camille@sous.example.com"])(
+  "l'email %j est accepté",
+  async (email) => {
+    const id = await addCamille();
+    expect(await update(id, { ...fiche, email })).toEqual({ ok: true });
+    expect(await service.getContact(String(id))).toMatchObject({ email });
   },
 );
 

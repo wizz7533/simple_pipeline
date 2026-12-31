@@ -54,8 +54,10 @@ const CONTACT_CHANGED =
 const DATE_UNKNOWN = "Cette date n'existe pas.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
-// Contrôle de forme seulement : un seul @, et un point dans le domaine.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Contrôle de forme seulement : un seul @, un point dans le domaine, et aucun
+// point en trop au début, à la fin ou doublé.
+const EMAIL =
+  /^[^\s@.,;<>]+(\.[^\s@.,;<>]+)*@[^\s@.,;<>]+(\.[^\s@.,;<>]+)+$/;
 
 function toContact(row: ContactRow): Contact {
   // Une étape inconnue ne doit pas empêcher d'afficher les autres contacts.

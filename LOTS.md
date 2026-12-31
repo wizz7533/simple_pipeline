@@ -16,10 +16,10 @@ Sur l'accueil, je saisis un nom et, si je veux, une entreprise. Je valide et le 
 Livré : `1d902f6`.
 
 Depuis la liste, j'ouvre un contact. J'ajoute son email et son téléphone, ou je corrige son nom et son entreprise. J'enregistre et la carte est à jour.
-- [ ] Étant donné un contact sans coordonnées, quand j'enregistre un email et un téléphone, alors sa carte les affiche.
-- [ ] Étant donné un email mal formé, quand j'enregistre, alors une erreur s'affiche et l'ancienne fiche est conservée.
-- [ ] Étant donné un téléphone déjà rempli, quand je le vide et j'enregistre, alors il disparaît de la carte.
-- [ ] Étant donné un contact qui n'existe pas, quand j'ouvre son adresse, alors un message m'indique qu'il n'existe pas et me propose de le créer ou de revenir à l'accueil.
+- [x] Étant donné un contact sans coordonnées, quand j'enregistre un email et un téléphone, alors sa carte les affiche.
+- [x] Étant donné un email mal formé, quand j'enregistre, alors une erreur s'affiche et l'ancienne fiche est conservée.
+- [x] Étant donné un téléphone déjà rempli, quand je le vide et j'enregistre, alors il disparaît de la carte.
+- [x] Étant donné un contact qui n'existe pas, quand j'ouvre son adresse, alors un message m'indique qu'il n'existe pas et me propose de le créer ou de revenir à l'accueil.
 
 ## Lot 3 : Faire avancer un contact d'étape en étape
 Livré : `1f36583`.

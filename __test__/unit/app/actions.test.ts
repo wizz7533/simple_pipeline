@@ -7,6 +7,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ refresh }));
 
+// Comme le vrai `redirect`, qui interrompt l'action en levant une erreur.
+const redirect = vi.hoisted(() =>
+  vi.fn((path: string) => {
+    throw new Error(`redirection vers ${path}`);
+  }),
+);
+vi.mock("next/navigation", () => ({ redirect }));
+
 let dir: string;
 let actions: typeof import("@/app/actions");
 let service: typeof import("@/services/contacts");
@@ -18,6 +26,7 @@ beforeEach(async () => {
   vi.stubEnv("DATABASE_AUTH_TOKEN", "");
   vi.resetModules();
   refresh.mockClear();
+  redirect.mockClear();
   actions = await import("@/app/actions");
   service = await import("@/services/contacts");
 });
@@ -68,4 +77,48 @@ test("supprimer un contact rafraîchit la liste", async () => {
   await actions.removeContactAction(id);
   expect(refresh).toHaveBeenCalledOnce();
   expect(await service.getContacts()).toEqual([]);
+});
+
+async function openCard() {
+  await service.addContact({ name: "Camille", company: "Atelier" });
+  const [contact] = await service.getContacts();
+  const values = { name: "Camille", company: "Atelier", email: "", phone: "" };
+  return { contact, state: { attempt: 0, version: contact.version, values } };
+}
+
+test("une fiche valide est enregistrée, rafraîchit la liste et ramène à l'accueil", async () => {
+  const { contact, state } = await openCard();
+  const values = {
+    name: "Camille Exemple",
+    company: "Studio",
+    email: "camille@example.com",
+    phone: "01 99 00 12 34",
+  };
+  await expect(
+    actions.updateContactAction(contact.id, state, form(values)),
+  ).rejects.toThrow("redirection vers /");
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(redirect).toHaveBeenCalledExactlyOnceWith("/");
+  expect(await service.getContacts()).toMatchObject([values]);
+});
+
+test("un email mal formé renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
+  const { contact, state } = await openCard();
+  const values = {
+    name: "Alix",
+    company: "Studio",
+    email: "camille@example..com",
+    phone: "01 99 00 12 34",
+  };
+  expect(
+    await actions.updateContactAction(contact.id, state, form(values)),
+  ).toEqual({
+    attempt: 1,
+    version: contact.version,
+    values,
+    errors: { email: "L'email n'est pas valide." },
+  });
+  expect(refresh).not.toHaveBeenCalled();
+  expect(redirect).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toEqual([contact]);
 });
