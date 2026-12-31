@@ -92,6 +92,6 @@ test("une relance du jour est listée en haut de l'accueil", async () => {
     followUp: todayInParis(),
   });
   const page = await home();
-  expect(page).toContain("Relance faite");
+  expect(page).toContain("C&#x27;est fait");
   expect(page).not.toContain("Tu es à jour");
 });

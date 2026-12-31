@@ -115,7 +115,7 @@ export async function saveContact(
   return rowsAffected > 0;
 }
 
-/** Renvoie `false` si le contact n'existe plus ou n'est plus à cette version. */
+/** Étape, état et relance. Renvoie `false` si le contact n'existe plus ou n'est plus à cette version. */
 export async function placeContact(
   place: Pick<ContactRow, "id" | "version" | "stage" | "lost" | "followUp">,
   database: Client = getDatabase(),
@@ -151,21 +151,6 @@ export async function moveContact(
         version = version + 1
       where id = ? and stage = ? and lost = 0`,
     args: [to, keepFollowUp ? 1 : 0, id, from],
-  });
-}
-
-/** Sans effet si la relance du contact n'est plus `from`. */
-export async function replaceFollowUp(
-  id: number,
-  from: string,
-  to: string | null,
-  database: Client = getDatabase(),
-): Promise<void> {
-  await ensureSchema(database);
-  await database.execute({
-    sql: `update contacts set follow_up = ?, version = version + 1
-      where id = ? and follow_up = ?`,
-    args: [to, id, from],
   });
 }
 

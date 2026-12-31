@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "cn";
 import { Kanban, Sun, Users } from "lucide-react";
@@ -12,11 +13,13 @@ const screens = [
 type MainNavProps = {
   /** Écran ouvert. La fiche d'un contact fait partie de « Contacts ». */
   current: (typeof screens)[number]["href"];
+  /** Nombre affiché à côté d'« Aujourd'hui ». */
+  badge?: ReactNode;
   className?: string;
 };
 
 /** En bas sur mobile, à gauche sur grand écran. */
-export function MainNav({ current, className }: MainNavProps) {
+export function MainNav({ current, badge, className }: MainNavProps) {
   return (
     <nav
       aria-label="Écrans"
@@ -32,10 +35,11 @@ export function MainNav({ current, className }: MainNavProps) {
             <Link
               href={href}
               aria-current={href === current ? "page" : undefined}
-              className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base"
+              className="relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-medium outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base"
             >
               <Icon aria-hidden className="size-5" />
               {label}
+              {href === "/" && badge}
             </Link>
           </li>
         ))}

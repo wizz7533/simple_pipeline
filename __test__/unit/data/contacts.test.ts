@@ -12,7 +12,6 @@ import {
   listContactsToFollowUp,
   moveContact,
   placeContact,
-  replaceFollowUp,
   saveContact,
   setContactLost,
 } from "@/data/contacts";
@@ -274,18 +273,6 @@ test("seules les relances prévues au plus tard à la date donnée sont lues, da
     "Du jour",
     "Du jour aussi",
   ]);
-});
-
-test("une relance n'est remplacée que si elle n'a pas changé", async () => {
-  await insertWithFollowUp("2026-12-28");
-  await replaceFollowUp(1, "2026-12-20", null, database);
-  expect(await findContact(1, database)).toMatchObject({
-    followUp: "2026-12-28",
-  });
-  await replaceFollowUp(1, "2026-12-28", "2027-01-04", database);
-  expect(await findContact(1, database)).toMatchObject({
-    followUp: "2027-01-04",
-  });
 });
 
 test("un contact placé change d'étape, d'état et de relance, sauf si sa version a changé", async () => {

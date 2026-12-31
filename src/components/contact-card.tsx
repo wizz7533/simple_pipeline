@@ -3,7 +3,8 @@ import { FollowUpBadge } from "@/components/follow-up-badge";
 import { StageDot, stageTone } from "@/components/stage-dot";
 
 type ContactCardProps = {
-  name: string;
+  /** Texte ou lien. */
+  name: ReactNode;
   company?: string;
   email?: string;
   phone?: string;

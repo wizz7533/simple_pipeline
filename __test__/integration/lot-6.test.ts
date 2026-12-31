@@ -65,7 +65,7 @@ test("la barre mène aux trois écrans et marque celui qui est ouvert", async ()
   for (const [link, path, title] of [
     ["Pipeline", "/pipeline", "Pipeline"],
     ["Contacts", "/contacts", "Contacts"],
-    ["Aujourd'hui", "/", "À relancer aujourd'hui"],
+    ["Aujourd'hui", "/", "Tu es à jour"],
   ]) {
     await navLink(link).click();
     await page.waitForURL(`${app!.url}${path}`);
@@ -92,13 +92,13 @@ test("Aujourd'hui ne montre que les relances dues", async () => {
   });
 
   await page.goto(app!.url);
-  await button("Relance faite").waitFor();
+  await button("C'est fait").waitFor();
   expect(
     await page.getByRole("article").getByRole("heading").allTextContents(),
   ).toEqual(["Camille Exemple"]);
   expect(await button("Ajouter le contact").count()).toBe(0);
 
-  await page.getByRole("link", { name: "Ouvrir la fiche" }).click();
+  await page.getByRole("link", { name: "Camille Exemple" }).click();
   await page.waitForURL(`${app!.url}/contacts/${id}`);
 });
 

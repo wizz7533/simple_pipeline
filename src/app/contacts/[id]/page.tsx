@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cn } from "cn";
-import { MainNav } from "@/components/main-nav";
+import { AppNav } from "@/app/app-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { getContact } from "@/services/contacts";
 import { isOpen } from "@/services/stages";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   return (
     <>
-      <MainNav current="/contacts" />
+      <AppNav current="/contacts" />
       <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col gap-8 px-6 py-8">
         <Suspense fallback={<p>Chargement…</p>}>
           <ContactDetails params={params} />

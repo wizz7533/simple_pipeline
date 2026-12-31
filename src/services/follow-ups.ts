@@ -31,3 +31,31 @@ export function describeFollowUp(date: string, today: string = todayInParis()) {
     due: date <= today,
   };
 }
+
+/** Calculs en UTC : un jour y dure toujours 24 heures. */
+export function addDays(date: string, days: number): string {
+  const result = new Date(`${date}T00:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+/** Le même jour du mois suivant, ou son dernier jour : 31 janvier, 28 février. */
+export function addMonth(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  // Le jour 0 d'un mois est le dernier du mois d'avant.
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10);
+}
+
+export type QuickDate = { label: string; date: string };
+
+export function quickDates(today: string): QuickDate[] {
+  return [
+    { label: "Demain", date: addDays(today, 1) },
+    { label: "Dans 3 jours", date: addDays(today, 3) },
+    { label: "Dans 1 semaine", date: addDays(today, 7) },
+    { label: "Dans 1 mois", date: addMonth(today) },
+  ];
+}

@@ -1,4 +1,4 @@
-# Pipeline en 7 lots, du contact à la relance
+# Pipeline en 8 lots, du contact à la relance
 
 Chaque lot va de l'écran à la base et se livre seul, dans l'ordre. Les tests du service sont écrits avant le code.
 
@@ -70,6 +70,17 @@ Le nouveau design de `maquette.html` arrive dans l'app : menu latéral, cartes a
 - [x] Étant donné un contact modifié ailleurs, quand je le déplace, alors rien n'est écrasé et un message me le dit.
 - [x] Étant donné des contacts dans une même étape, quand j'ouvre Pipeline, alors ils sont triés par date de relance, les plus urgents en haut.
 - [x] Étant donné le bouton de thème, quand je choisis clair ou sombre, alors toute l'app change et garde ce choix après rechargement.
+
+## Lot 8 : Traiter les relances du jour en un clic
+L'écran Aujourd'hui reprend celui de `maquette.html` : je marque une relance faite et je choisis la prochaine en un clic, je la reporte, j'appelle ou j'écris. Le menu montre partout combien de personnes sont à relancer.
+- [x] Étant donné une relance due, quand je clique sur « C'est fait » puis « Dans 1 semaine », alors le contact quitte la liste et sa relance est à J+7. De même pour demain, 3 jours, 1 mois ou une date au choix.
+- [x] Étant donné une relance due, quand je clique sur « C'est fait » puis « Plus de relance », alors le contact quitte la liste et n'a plus de relance.
+- [x] Étant donné une relance due, quand je clique sur « Reporter à demain », alors sa relance passe à demain.
+- [x] Étant donné une relance faite ou reportée, quand je clique sur « Annuler », alors elle revient à sa date d'avant, même en retard.
+- [x] Étant donné un contact avec téléphone et email, quand j'ouvre Aujourd'hui, alors je peux l'appeler ou lui écrire en un clic. Sans coordonnées, ces boutons n'apparaissent pas.
+- [x] Étant donné des retards et des relances du jour, quand j'ouvre Aujourd'hui, alors ils sont dans deux groupes, et le titre donne le nombre de personnes à relancer.
+- [x] Étant donné des relances futures et des contacts ouverts sans relance, quand j'ouvre Aujourd'hui, alors je vois les 5 prochaines et ceux qui n'ont rien de prévu.
+- [x] Étant donné des relances dues, quand j'ouvre n'importe quel écran, alors le menu en affiche le nombre.
 
 ## Hors de ces lots
 - Exclus par `INTENT.md` : authentification, droits, multi-utilisateur.

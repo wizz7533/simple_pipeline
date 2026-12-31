@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { MainNav } from "@/components/main-nav";
+import { AppNav } from "@/app/app-nav";
 import { getContacts } from "@/services/contacts";
 import { todayInParis } from "@/services/follow-ups";
 import { Board } from "./board";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function PipelinePage() {
   return (
     <>
-      <MainNav current="/pipeline" />
+      <AppNav current="/pipeline" />
       <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-8 md:px-7">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>

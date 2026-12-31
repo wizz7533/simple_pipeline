@@ -31,7 +31,7 @@ test("/exemple interroge la base à la requête", async () => {
 });
 
 test.each([
-  ["/", "À relancer aujourd&#x27;hui"],
+  ["/", "Tu es à jour"],
   ["/contacts", "Contacts"],
   ["/pipeline", "Pipeline"],
 ])("%s affiche son titre", async (path, title) => {
