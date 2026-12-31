@@ -8,17 +8,9 @@ import {
   test,
   vi,
 } from "vitest";
-import {
-  addContact,
-  advanceContact,
-  getContact,
-  getContacts,
-  loseContact,
-  removeContact,
-  updateContact,
-} from "@/services/contacts";
-import { STAGES } from "@/services/stages";
+import { getContact, getContacts, removeContact } from "@/services/contacts";
 import { startApp } from "./browser";
+import { add as addAt, moveTo, save } from "./steps";
 
 // Critères du lot 7, dans un vrai navigateur (voir plan/plan-lot-7.md).
 vi.setConfig({ testTimeout: 20_000 });
@@ -43,16 +35,10 @@ afterEach(async () => {
   await page.close();
 });
 
-/** Ajoute un contact, l'avance de `steps` étapes et prévoit sa relance. */
+/** Ajoute un contact à l'étape demandée et prévoit sa relance. */
 async function add(name: string, steps = 0, followUp = ""): Promise<number> {
-  await addContact({ name, company: "" });
-  const [{ id }] = await getContacts();
-  for (const { key } of STAGES.slice(0, steps)) await advanceContact(id, key);
-  if (followUp) {
-    const { version } = (await getContact(String(id)))!;
-    const values = { name, company: "", email: "", phone: "", followUp };
-    await updateContact(id, version, values);
-  }
+  const id = await addAt(name, steps);
+  if (followUp) await save(id, { followUp });
   return id;
 }
 
@@ -133,7 +119,7 @@ test("déposée sur « Perdu », la carte rejoint les perdus sans relance", asyn
 });
 
 test("un contact perdu glissé vers une étape y est rouvert", async () => {
-  await loseContact(await add("Camille Exemple", 1));
+  await moveTo(await add("Camille Exemple", 1), "lost");
   await open();
   await pickUp(card("Perdu", "Camille Exemple"));
   await dropOn(region("Proposition"));
@@ -214,7 +200,7 @@ test("au doigt, un appui long puis un glisser déplacent la carte", async () => 
 test("un contact modifié ailleurs n'est pas écrasé, et un message le dit", async () => {
   const id = await add("Camille Exemple", 1);
   await open();
-  await advanceContact(id, "contacted");
+  await moveTo(id, "meeting");
   await pickUp(card("Contacté", "Camille Exemple"));
   await dropOn(region("Signé"));
   await page.getByText("modifié entre-temps").waitFor();

@@ -10,10 +10,8 @@ import {
   insertContact,
   listContacts,
   listContactsToFollowUp,
-  moveContact,
-  placeContact,
+  restoreContact,
   saveContact,
-  setContactLost,
 } from "@/data/contacts";
 
 let dir: string;
@@ -124,7 +122,14 @@ test("une base du lot 1 est migrée : ses contacts sont à la première étape",
   // À la réouverture, les migrations déjà faites ne sont pas rejouées.
   const phone = "01 99 00 12 34";
   await saveContact(
-    { ...camille, email: null, phone, followUp: null, version: 1 },
+    {
+      ...camille,
+      email: null,
+      phone,
+      lost: false,
+      followUp: null,
+      version: 1,
+    },
     database,
   );
   database.close();
@@ -185,42 +190,19 @@ test("un contact absent est renvoyé comme `null`", async () => {
   expect(await findContact(999, database)).toBeNull();
 });
 
-test("un contact n'avance que depuis l'étape attendue", async () => {
-  await insertContact(
-    { name: "Camille", company: null, stage: "meeting" },
-    database,
-  );
-  const keep = { keepFollowUp: true };
-  await moveContact(1, "contacted", "meeting", keep, database);
-  expect(await findContact(1, database)).toMatchObject({ version: 1 });
-  await moveContact(1, "meeting", "proposal", keep, database);
-  expect(await findContact(1, database)).toMatchObject({ stage: "proposal" });
-});
-
 test("un contact perdu et son étape sont conservés après réouverture de la base", async () => {
   await insertContact(
     { name: "Camille", company: null, stage: "meeting" },
     database,
   );
-  await setContactLost(1, true, database);
+  const contact = (await findContact(1, database))!;
+  await saveContact({ ...contact, lost: true }, database);
   database.close();
   database = openDatabase(url);
   expect(await findContact(1, database)).toMatchObject({
     stage: "meeting",
     lost: true,
   });
-});
-
-test("rouvrir un contact déjà ouvert ne change rien", async () => {
-  await insertContact(
-    { name: "Camille", company: null, stage: "meeting" },
-    database,
-  );
-  const contact = (await findContact(1, database))!;
-  await saveContact({ ...contact, followUp: "2026-12-28" }, database);
-  const before = await findContact(1, database);
-  await setContactLost(1, false, database);
-  expect(await findContact(1, database)).toEqual(before);
 });
 
 /** Ajoute un contact, seul en base, avec une relance. */
@@ -238,19 +220,6 @@ test("une relance enregistrée est relue, puis effacée", async () => {
   const planned = (await findContact(1, database))!;
   expect(planned.followUp).toBe("2026-12-28");
   await saveContact({ ...planned, followUp: null }, database);
-  expect(await findContact(1, database)).toMatchObject({ followUp: null });
-});
-
-test.each<[string, () => Promise<void>]>([
-  ["perdre un contact", () => setContactLost(1, true, database)],
-  [
-    "l'avancer sans garder sa relance",
-    () =>
-      moveContact(1, "proposal", "signed", { keepFollowUp: false }, database),
-  ],
-])("%s efface sa relance en base", async (_, change) => {
-  await insertWithFollowUp("2026-12-28");
-  await change();
   expect(await findContact(1, database)).toMatchObject({ followUp: null });
 });
 
@@ -275,27 +244,69 @@ test("seules les relances prévues au plus tard à la date donnée sont lues, da
   ]);
 });
 
-test("un contact placé change d'étape, d'état et de relance, sauf si sa version a changé", async () => {
+test("l'étape, l'état et la relance s'enregistrent ensemble, sauf si la version a changé", async () => {
   await insertContact(
     { name: "Camille", company: null, stage: "to_contact" },
     database,
   );
-  const place = {
-    id: 1,
-    version: 1,
+  const opened = (await findContact(1, database))!;
+  const placed = {
+    ...opened,
     stage: "proposal",
     lost: true,
     followUp: "2026-12-28",
   };
-  expect(await placeContact(place, database)).toBe(true);
-  expect(await findContact(1, database)).toMatchObject({
-    ...place,
-    name: "Camille",
-    version: 2,
-  });
-
-  expect(await placeContact({ ...place, stage: "signed" }, database)).toBe(
+  expect(await saveContact(placed, database)).toBe(true);
+  expect(await findContact(1, database)).toEqual({ ...placed, version: 2 });
+  expect(await saveContact({ ...placed, stage: "signed" }, database)).toBe(
     false,
   );
   expect(await findContact(1, database)).toMatchObject({ stage: "proposal" });
+});
+
+test("un contact complet s'ajoute en une fois", async () => {
+  const contact = {
+    name: "Camille",
+    company: "Atelier",
+    email: "camille@example.com",
+    phone: "01 99 00 12 34",
+    stage: "to_contact",
+    followUp: "2026-12-28",
+  };
+  await insertContact(contact, database);
+  expect(await findContact(1, database)).toMatchObject(contact);
+});
+
+test("un contact supprimé est rendu tel quel, avec sa date de création", async () => {
+  await insertContact(
+    { name: "Camille", company: "Atelier", stage: "meeting" },
+    database,
+  );
+  await database.execute(
+    "update contacts set created_at = '2026-01-02 03:04:05'",
+  );
+  const before = (await findContact(1, database))!;
+  const removed = (await deleteContact(1, database))!;
+  expect(removed).toEqual({ ...before, createdAt: "2026-01-02 03:04:05" });
+  expect(await deleteContact(1, database)).toBeNull();
+
+  expect(await restoreContact(removed, database)).toBe(true);
+  expect(await findContact(1, database)).toEqual(before);
+  const { rows } = await database.execute("select created_at from contacts");
+  expect(rows[0].created_at).toBe("2026-01-02 03:04:05");
+});
+
+test("remettre un contact n'écrase pas celui qui a son identifiant", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
+  const contact = (await findContact(1, database))!;
+  expect(
+    await restoreContact(
+      { ...contact, name: "Périmé", createdAt: "2026-01-02 03:04:05" },
+      database,
+    ),
+  ).toBe(false);
+  expect(await findContact(1, database)).toEqual(contact);
 });

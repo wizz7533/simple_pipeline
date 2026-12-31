@@ -15,11 +15,13 @@ type MainNavProps = {
   current: (typeof screens)[number]["href"];
   /** Nombre affiché à côté d'« Aujourd'hui ». */
   badge?: ReactNode;
+  /** Bouton toujours visible. */
+  action?: ReactNode;
   className?: string;
 };
 
 /** En bas sur mobile, à gauche sur grand écran. */
-export function MainNav({ current, badge, className }: MainNavProps) {
+export function MainNav({ current, badge, action, className }: MainNavProps) {
   return (
     <nav
       aria-label="Écrans"
@@ -29,6 +31,7 @@ export function MainNav({ current, badge, className }: MainNavProps) {
       )}
     >
       <p className="hidden px-3 pb-4 text-xl font-bold md:block">Pipeline</p>
+      {action && <div className="order-1 md:order-none md:pb-4">{action}</div>}
       <ul className="flex flex-1 gap-1 md:flex-col">
         {screens.map(({ href, label, Icon }) => (
           <li key={href} className="flex-1 md:flex-none">
@@ -46,7 +49,7 @@ export function MainNav({ current, badge, className }: MainNavProps) {
       </ul>
       <ThemeToggle
         withLabel
-        className="h-12 w-12 md:w-full md:justify-start md:gap-3 md:px-3 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring"
+        className="order-2 h-12 w-12 md:order-none md:w-full md:justify-start md:gap-3 md:px-3 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring"
       />
     </nav>
   );

@@ -8,17 +8,10 @@ import {
   test,
   vi,
 } from "vitest";
-import {
-  addContact,
-  advanceContact,
-  getContacts,
-  loseContact,
-  removeContact,
-  updateContact,
-} from "@/services/contacts";
+import { getContacts, removeContact } from "@/services/contacts";
 import { todayInParis } from "@/services/follow-ups";
-import { STAGES } from "@/services/stages";
 import { startApp } from "./browser";
+import { add, moveTo, save } from "./steps";
 
 // Critères du lot 6, dans un vrai navigateur (voir plan/plan-lot-6.md).
 vi.setConfig({ testTimeout: 20_000 });
@@ -42,14 +35,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await page.close();
 });
-
-/** Ajoute un contact et l'avance de `steps` étapes. */
-async function add(name: string, steps = 0): Promise<number> {
-  await addContact({ name, company: "" });
-  const [{ id }] = await getContacts();
-  for (const { key } of STAGES.slice(0, steps)) await advanceContact(id, key);
-  return id;
-}
 
 const navLink = (name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -82,21 +67,13 @@ test("la barre mène aux trois écrans et marque celui qui est ouvert", async ()
 test("Aujourd'hui ne montre que les relances dues", async () => {
   await add("Sans relance");
   const id = await add("Camille Exemple");
-  const [{ version }] = await getContacts();
-  await updateContact(id, version, {
-    name: "Camille Exemple",
-    company: "",
-    email: "",
-    phone: "",
-    followUp: todayInParis(),
-  });
+  await save(id, { followUp: todayInParis() });
 
   await page.goto(app!.url);
   await button("C'est fait").waitFor();
   expect(
     await page.getByRole("article").getByRole("heading").allTextContents(),
   ).toEqual(["Camille Exemple"]);
-  expect(await button("Ajouter le contact").count()).toBe(0);
 
   await page.getByRole("link", { name: "Camille Exemple" }).click();
   await page.waitForURL(`${app!.url}/contacts/${id}`);
@@ -105,8 +82,9 @@ test("Aujourd'hui ne montre que les relances dues", async () => {
 test("un contact ajouté dans Contacts apparaît en tête de liste", async () => {
   await add("Sacha Exemple");
   await page.goto(`${app!.url}/contacts`);
+  await button("Nouveau contact").click();
   await page.getByLabel("Nom", { exact: true }).fill("Camille Exemple");
-  await button("Ajouter le contact").click();
+  await button("Ajouter").click();
   await card("Tous les contacts", "Camille Exemple").waitFor();
   expect(
     await page.getByRole("article").getByRole("heading").allTextContents(),
@@ -118,7 +96,7 @@ test("Pipeline range chaque contact dans sa colonne, avec le bon nombre", async 
   await add("Sacha");
   await add("Morgan", 2);
   await add("Zoé", 4);
-  await loseContact(await add("Camille", 1));
+  await moveTo(await add("Camille", 1), "lost");
 
   await page.goto(`${app!.url}/pipeline`);
   for (const [column, count, names] of [
@@ -159,7 +137,7 @@ test("« Étape suivante » change le contact de colonne, et Contacts suit", asy
 });
 
 test("un contact perdu, rouvert dans Pipeline, revient dans sa colonne", async () => {
-  await loseContact(await add("Camille Exemple", 3));
+  await moveTo(await add("Camille Exemple", 3), "lost");
   await page.goto(`${app!.url}/pipeline`);
   await card("Perdu", "Camille Exemple").waitFor();
   await button("Rouvrir").click();

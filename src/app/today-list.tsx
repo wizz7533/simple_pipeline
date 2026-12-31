@@ -8,13 +8,13 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import { cn } from "cn";
-import { Check, Mail, Phone } from "lucide-react";
-import { completeFollowUpAction } from "@/app/actions";
-import { type Message, UndoNotice } from "@/app/undo-notice";
+import { Check } from "lucide-react";
+import { completeFollowUpAction, undoChangeAction } from "@/app/actions";
+import { FollowUpPicker } from "@/app/follow-up-picker";
+import { useNotices } from "@/app/notice-provider";
+import { ReachLinks } from "@/app/reach-links";
 import { ContactCard } from "@/components/contact-card";
-import { TextField } from "@/components/text-field";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import type { Contact } from "@/services/contacts";
 import { describeFollowUp, type QuickDate } from "@/services/follow-ups";
 import { describeStage } from "@/services/stages";
@@ -37,7 +37,7 @@ export function TodayList({ late, due, today, dates, empty }: TodayListProps) {
     id,
   ]);
   const [asking, setAsking] = useState<number | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
+  const { notify } = useNotices();
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   function complete(contact: Contact, next: string) {
@@ -50,13 +50,13 @@ export function TodayList({ late, due, today, dates, empty }: TodayListProps) {
         contact.version,
         next,
       );
-      if (!result.ok) return setMessage({ text: result.error });
+      if (!result.ok) return notify({ text: result.error });
       setAsking(null);
-      setMessage({
+      notify({
         text: next
           ? `${contact.name} : relance le ${describeFollowUp(next, today).label}`
           : `${contact.name} : plus de relance`,
-        undo: { id: contact.id, state: result.undo },
+        undo: () => undoChangeAction(contact.id, result.undo),
       });
     });
   }
@@ -135,7 +135,7 @@ export function TodayList({ late, due, today, dates, empty }: TodayListProps) {
                           >
                             Reporter à demain
                           </Button>
-                          <ReachLinks contact={contact} />
+                          <ReachLinks contact={contact} className="sm:ml-auto" />
                         </>
                       )}
                     </ContactCard>
@@ -145,41 +145,7 @@ export function TodayList({ late, due, today, dates, empty }: TodayListProps) {
             </section>
           ),
       )}
-      <UndoNotice message={message} onChange={setMessage} />
     </section>
-  );
-}
-
-function ReachLinks({ contact: { name, phone, email } }: { contact: Contact }) {
-  const links = [
-    phone && {
-      label: `Appeler ${name}`,
-      title: phone,
-      href: `tel:${phone.replace(/[^+\d]/g, "")}`,
-      Icon: Phone,
-    },
-    email && {
-      label: `Écrire à ${name}`,
-      title: email,
-      href: `mailto:${email}`,
-      Icon: Mail,
-    },
-  ].filter((link) => link !== null && link !== "");
-
-  return (
-    <div className="flex gap-2 sm:ml-auto">
-      {links.map(({ label, title, href, Icon }) => (
-        <a
-          key={href}
-          href={href}
-          aria-label={label}
-          title={title}
-          className={cn(buttonVariants({ variant: "outline", size: "icon" }))}
-        >
-          <Icon />
-        </a>
-      ))}
-    </div>
   );
 }
 
@@ -201,37 +167,7 @@ function NextFollowUp({ contact, dates, onChoose, onClose }: NextFollowUpProps) 
       <p className="text-base font-semibold wrap-anywhere">
         Quand relancer {contact.name} ?
       </p>
-      <div className="flex flex-wrap gap-2">
-        {dates.map(({ label, date }, index) => (
-          <Button
-            key={label}
-            variant="secondary"
-            autoFocus={index === 0}
-            onClick={() => onChoose(date)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <form
-        className="flex items-end gap-2"
-        action={(formData) => {
-          const next = formData.get("next");
-          if (typeof next === "string" && next) onChoose(next);
-        }}
-      >
-        <TextField
-          id={`next-follow-up-${contact.id}`}
-          name="next"
-          label="Autre date"
-          type="date"
-          required
-          className="tabular-nums"
-        />
-        <Button type="submit" variant="outline">
-          Valider
-        </Button>
-      </form>
+      <FollowUpPicker dates={dates} autoFocus onChoose={onChoose} />
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => onChoose("")}>
           Plus de relance

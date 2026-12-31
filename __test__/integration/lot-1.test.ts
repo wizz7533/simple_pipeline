@@ -39,8 +39,9 @@ const button = (name: string) =>
   page.getByRole("button", { name, exact: true });
 
 async function submit(name: string) {
+  await button("Nouveau contact").click();
   await page.getByLabel("Nom", { exact: true }).fill(name);
-  await button("Ajouter le contact").click();
+  await button("Ajouter").click();
 }
 
 test("deux contacts saisis s'affichent, le dernier en tête", async () => {
@@ -77,25 +78,29 @@ test.each(["", "   "])(
   },
 );
 
+async function remove() {
+  await page.getByRole("link", { name: "Camille Exemple" }).click();
+  await button("Supprimer le contact").click();
+}
+
 test("annuler la suppression garde le contact", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
   await page.goto(`${app!.url}/contacts`);
-  await button("Supprimer le contact").click();
+  await remove();
   await button("Annuler").click();
-  await page.getByRole("alertdialog").waitFor({ state: "hidden" });
+  await names().getByText("Camille Exemple").waitFor();
 
   await page.reload();
   await names().getByText("Camille Exemple").waitFor();
 });
 
-test("confirmer supprime le contact, même après rechargement", async () => {
+test("supprimer retire le contact, même après rechargement", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
   await page.goto(`${app!.url}/contacts`);
-  await button("Supprimer le contact").click();
-  await button("Supprimer").click();
-  await page.getByText("Ajoute ton premier contact").waitFor();
+  await remove();
+  await button("Ajoute ton premier contact").waitFor();
 
   await page.reload();
-  await page.getByText("Ajoute ton premier contact").waitFor();
+  await button("Ajoute ton premier contact").waitFor();
   expect(await names().count()).toBe(0);
 });

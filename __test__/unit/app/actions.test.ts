@@ -7,14 +7,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ refresh }));
 
-// Comme le vrai `redirect`, qui interrompt l'action en levant une erreur.
-const redirect = vi.hoisted(() =>
-  vi.fn((path: string) => {
-    throw new Error(`redirection vers ${path}`);
-  }),
-);
-vi.mock("next/navigation", () => ({ redirect }));
-
 let dir: string;
 let actions: typeof import("@/app/actions");
 let service: typeof import("@/services/contacts");
@@ -26,7 +18,6 @@ beforeEach(async () => {
   vi.stubEnv("DATABASE_AUTH_TOKEN", "");
   vi.resetModules();
   refresh.mockClear();
-  redirect.mockClear();
   actions = await import("@/app/actions");
   service = await import("@/services/contacts");
 });
@@ -38,7 +29,8 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const initialState = { attempt: 0, values: { name: "", company: "" } };
+const empty = { name: "", company: "", email: "", phone: "", followUp: "" };
+const initialState = { attempt: 0, values: empty };
 
 function form(values: Record<string, string>): FormData {
   const formData = new FormData();
@@ -48,167 +40,82 @@ function form(values: Record<string, string>): FormData {
   return formData;
 }
 
+const filled = {
+  name: "Camille",
+  company: "Atelier",
+  email: "camille@example.com",
+  phone: "01 99 00 12 34",
+  followUp: "2099-12-28",
+};
+
 test("un ajout réussi vide le formulaire et rafraîchit la liste", async () => {
-  const state = await actions.addContactAction(
-    initialState,
-    form({ name: "Camille", company: "Atelier" }),
-  );
-  expect(state).toEqual({ attempt: 1, values: { name: "", company: "" } });
+  expect(await actions.addContactAction(initialState, form(filled))).toEqual({
+    attempt: 1,
+    values: empty,
+  });
   expect(refresh).toHaveBeenCalledOnce();
-  expect(await service.getContacts()).toMatchObject([
-    { name: "Camille", company: "Atelier" },
-  ]);
+  expect(await service.getContacts()).toMatchObject([filled]);
 });
 
-test("un nom vide renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
-  const values = { name: "   ", company: "Atelier" };
-  const state = await actions.addContactAction(initialState, form(values));
-  expect(state).toEqual({
+test("un ajout refusé renvoie les erreurs, garde la saisie et ne rafraîchit pas", async () => {
+  const values = { ...filled, name: "   ", email: "camille@example..com" };
+  expect(await actions.addContactAction(initialState, form(values))).toEqual({
     attempt: 1,
     values,
-    errors: { name: "Le nom est obligatoire." },
+    errors: {
+      name: "Le nom est obligatoire.",
+      email: "L'email n'est pas valide.",
+    },
   });
   expect(refresh).not.toHaveBeenCalled();
-});
-
-test("supprimer un contact rafraîchit la liste", async () => {
-  await service.addContact({ name: "Camille", company: "" });
-  const [{ id }] = await service.getContacts();
-  await actions.removeContactAction(id);
-  expect(refresh).toHaveBeenCalledOnce();
   expect(await service.getContacts()).toEqual([]);
 });
 
-async function openCard() {
-  await service.addContact({ name: "Camille", company: "Atelier" });
-  const [contact] = await service.getContacts();
-  const values = { name: "Camille", company: "Atelier", email: "", phone: "" };
-  return { contact, state: { attempt: 0, version: contact.version, values } };
-}
-
-test("une fiche valide est enregistrée, rafraîchit la liste et ramène aux contacts", async () => {
-  const { contact, state } = await openCard();
-  const values = {
-    name: "Camille Exemple",
-    company: "Studio",
-    email: "camille@example.com",
-    phone: "01 99 00 12 34",
-  };
-  await expect(
-    actions.updateContactAction(contact.id, state, form(values)),
-  ).rejects.toThrow("redirection vers /contacts");
+test("supprimer puis annuler rafraîchissent la liste", async () => {
+  const id = await addPlanned();
+  const [before] = await service.getContacts();
+  const removed = (await actions.removeContactAction(id))!;
   expect(refresh).toHaveBeenCalledOnce();
-  expect(redirect).toHaveBeenCalledExactlyOnceWith("/contacts");
-  expect(await service.getContacts()).toMatchObject([values]);
-});
+  expect(await service.getContacts()).toEqual([]);
 
-test("un email mal formé renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
-  const { contact, state } = await openCard();
-  const values = {
-    name: "Alix",
-    company: "Studio",
-    email: "camille@example..com",
-    phone: "01 99 00 12 34",
-  };
-  expect(
-    await actions.updateContactAction(contact.id, state, form(values)),
-  ).toEqual({
-    attempt: 1,
-    version: contact.version,
-    values,
-    errors: { email: "L'email n'est pas valide." },
-  });
-  expect(refresh).not.toHaveBeenCalled();
-  expect(redirect).not.toHaveBeenCalled();
-  expect(await service.getContacts()).toEqual([contact]);
-});
-
-test("avancer, perdre et rouvrir un contact rafraîchissent la liste", async () => {
-  const { contact } = await openCard();
-  const { id } = contact;
-  const steps: [() => Promise<void>, object][] = [
-    [
-      () => actions.advanceContactAction(id, "to_contact"),
-      { stage: "contacted", lost: false },
-    ],
-    [() => actions.loseContactAction(id), { stage: "contacted", lost: true }],
-    [
-      () => actions.reopenContactAction(id),
-      { stage: "contacted", lost: false },
-    ],
-  ];
-  for (const [act, expected] of steps) {
-    refresh.mockClear();
-    await act();
-    expect(refresh).toHaveBeenCalledOnce();
-    expect(await service.getContacts()).toMatchObject([expected]);
-  }
-});
-
-const plannedValues = {
-  name: "Camille",
-  company: "Atelier",
-  email: "",
-  phone: "",
-  stage: "to_contact",
-};
-
-test("une relance choisie dans la fiche est enregistrée", async () => {
-  const { contact, state } = await openCard();
-  await expect(
-    actions.updateContactAction(
-      contact.id,
-      state,
-      form({ ...plannedValues, followUp: "2099-12-28" }),
-    ),
-  ).rejects.toThrow("redirection vers /contacts");
-  expect(await service.getContacts()).toMatchObject([
-    { followUp: "2099-12-28" },
+  expect(await actions.restoreContactAction(removed)).toEqual({ ok: true });
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(await service.getContacts()).toEqual([
+    { ...before, version: before.version + 1 },
   ]);
 });
 
-test("une relance passée renvoie l'erreur, garde la saisie et ne rafraîchit pas", async () => {
-  const { contact, state } = await openCard();
-  const values = { ...plannedValues, followUp: "2020-01-01" };
-  expect(
-    await actions.updateContactAction(contact.id, state, form(values)),
-  ).toEqual({
-    attempt: 1,
-    version: contact.version,
-    values,
-    errors: { followUp: "La date de relance est déjà passée." },
-  });
-  expect(refresh).not.toHaveBeenCalled();
-  expect(await service.getContacts()).toEqual([contact]);
-});
-
-test("une fiche envoyée sans champ de relance garde la relance", async () => {
-  const { contact } = await openCard();
-  await service.updateContact(contact.id, contact.version, {
-    ...plannedValues,
-    followUp: "2099-12-28",
-  });
-  const [{ version }] = await service.getContacts();
-  await expect(
-    actions.updateContactAction(
-      contact.id,
-      { attempt: 0, version, values: plannedValues },
-      form({ ...plannedValues, name: "Alix" }),
-    ),
-  ).rejects.toThrow("redirection vers /contacts");
+test("un champ enregistré puis annulé rafraîchit la fiche", async () => {
+  const id = await addPlanned();
+  const result = await actions.updateContactAction(id, 1, { name: "Alix" });
+  if (!result.ok) throw new Error("refusé");
+  expect(refresh).toHaveBeenCalledOnce();
   expect(await service.getContacts()).toMatchObject([
     { name: "Alix", followUp: "2099-12-28" },
   ]);
+
+  await actions.undoChangeAction(id, result.undo);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(await service.getContacts()).toMatchObject([{ name: "Camille" }]);
+});
+
+test("un champ refusé renvoie l'erreur et n'écrit rien", async () => {
+  const id = await addPlanned();
+  const before = await service.getContacts();
+  expect(
+    await actions.updateContactAction(id, 1, { email: "camille@example..com" }),
+  ).toEqual({ ok: false, errors: { email: "L'email n'est pas valide." } });
+  expect(await service.getContacts()).toEqual(before);
 });
 
 /** Ajoute un contact à relancer le 28/12/2099. */
 async function addPlanned(): Promise<number> {
-  const { contact } = await openCard();
-  await service.updateContact(contact.id, contact.version, {
-    ...plannedValues,
+  await service.addContact({
+    name: "Camille",
+    company: "Atelier",
     followUp: "2099-12-28",
   });
-  return contact.id;
+  return (await service.getContacts())[0].id;
 }
 
 test("déplacer puis annuler rafraîchissent le pipeline", async () => {
@@ -230,7 +137,7 @@ test("déplacer puis annuler rafraîchissent le pipeline", async () => {
 
 test("un déplacement refusé renvoie l'erreur et rafraîchit, pour montrer l'état réel", async () => {
   const id = await addPlanned();
-  expect(await actions.moveContactAction(id, 1, "contacted")).toMatchObject({
+  expect(await actions.moveContactAction(id, 99, "contacted")).toMatchObject({
     ok: false,
   });
   expect(refresh).toHaveBeenCalledOnce();

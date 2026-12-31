@@ -3,6 +3,7 @@ import { Figtree } from "next/font/google";
 import { THEME_SCRIPT } from "@/components/theme";
 import "./globals.css";
 import { InlineScript } from "./inline-script";
+import { NoticeProvider } from "./notice-provider";
 
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   description: "Mini CRM de prospection",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, panel }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
@@ -21,7 +22,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col md:flex-row">
         <InlineScript html={THEME_SCRIPT} />
-        {children}
+        <NoticeProvider>
+          {children}
+          {panel}
+        </NoticeProvider>
       </body>
     </html>
   );

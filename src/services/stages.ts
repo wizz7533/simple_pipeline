@@ -24,11 +24,6 @@ export function isOpen({ stage, lost }: Progress): boolean {
   return !lost && stage !== "signed";
 }
 
-export function nextStage(stage: StageKey): StageKey | null {
-  const index = STAGES.findIndex(({ key }) => key === stage);
-  return STAGES[index + 1]?.key ?? null;
-}
-
 export function describeStage({ stage, lost }: Progress) {
   const index = STAGES.findIndex(({ key }) => key === stage);
   return {

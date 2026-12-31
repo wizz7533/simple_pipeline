@@ -1,44 +1,28 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import {
   addContact,
   type ChangeResult,
   type ChangeUndo,
-  advanceContact,
   completeFollowUp,
-  loseContact,
+  type ContactErrors,
+  type ContactInput,
   moveContactTo,
+  type RemovedContact,
   removeContact,
-  reopenContact,
+  restoreContact,
   undoChange,
+  type UndoResult,
   updateContact,
-  type UpdateContactErrors,
+  type UpdateContactResult,
 } from "@/services/contacts";
 
 export type ContactFormState = {
   /** Nombre d'envois, pour repartir d'un formulaire neuf à chaque réponse. */
   attempt: number;
-  values: { name: string; company: string };
-  errors?: { name: string };
-};
-
-export type EditContactState = {
-  attempt: number;
-  /** Celle du contact à l'ouverture de la fiche. */
-  version: number;
-  values: {
-    name: string;
-    company: string;
-    email: string;
-    phone: string;
-    /** Absente pour un contact perdu, dont l'étape ne change pas. */
-    stage?: string;
-    /** Absente pour un contact signé ou perdu, qui ne se relance pas. */
-    followUp?: string;
-  };
-  errors?: UpdateContactErrors;
+  values: ContactInput;
+  errors?: ContactErrors;
 };
 
 function readText(formData: FormData, field: string): string {
@@ -53,6 +37,9 @@ export async function addContactAction(
   const values = {
     name: readText(formData, "name"),
     company: readText(formData, "company"),
+    email: readText(formData, "email"),
+    phone: readText(formData, "phone"),
+    followUp: readText(formData, "followUp"),
   };
   const attempt = previous.attempt + 1;
 
@@ -60,65 +47,42 @@ export async function addContactAction(
   if (!result.ok) return { attempt, values, errors: result.errors };
 
   refresh();
-  return { attempt, values: { name: "", company: "" } };
+  return {
+    attempt,
+    values: { name: "", company: "", email: "", phone: "", followUp: "" },
+  };
 }
+
+// Les actions suivantes rafraîchissent aussi après un refus : la page montre
+// alors l'état réel.
 
 export async function updateContactAction(
   id: number,
-  previous: EditContactState,
-  formData: FormData,
-): Promise<EditContactState> {
-  const values = {
-    name: readText(formData, "name"),
-    company: readText(formData, "company"),
-    email: readText(formData, "email"),
-    phone: readText(formData, "phone"),
-    stage: formData.has("stage") ? readText(formData, "stage") : undefined,
-    followUp: formData.has("followUp")
-      ? readText(formData, "followUp")
-      : undefined,
-  };
-
-  const { version } = previous;
-  const result = await updateContact(id, version, values);
-  if (!result.ok) {
-    return {
-      attempt: previous.attempt + 1,
-      version,
-      values,
-      errors: result.errors,
-    };
-  }
-
-  // Efface les pages gardées par le navigateur, dont les valeurs sont périmées.
+  version: number,
+  changes: Partial<ContactInput>,
+): Promise<UpdateContactResult> {
+  const result = await updateContact(id, version, changes);
   refresh();
-  redirect("/contacts");
+  return result;
 }
 
-export async function removeContactAction(id: number): Promise<void> {
-  await removeContact(id);
-  refresh();
-}
-
-export async function advanceContactAction(
+/** Renvoie de quoi annuler, ou `null` si le contact n'existait plus. */
+export async function removeContactAction(
   id: number,
-  from: string,
-): Promise<void> {
-  await advanceContact(id, from);
+): Promise<RemovedContact | null> {
+  const removed = await removeContact(id);
   refresh();
+  return removed;
 }
 
-export async function loseContactAction(id: number): Promise<void> {
-  await loseContact(id);
+export async function restoreContactAction(
+  contact: RemovedContact,
+): Promise<UndoResult> {
+  const result = await restoreContact(contact);
   refresh();
+  return result;
 }
 
-export async function reopenContactAction(id: number): Promise<void> {
-  await reopenContact(id);
-  refresh();
-}
-
-/** Rafraîchit aussi après un refus : la page montre alors l'état réel. */
 export async function moveContactAction(
   id: number,
   version: number,
@@ -132,7 +96,7 @@ export async function moveContactAction(
 export async function undoChangeAction(
   id: number,
   undo: ChangeUndo,
-): Promise<Awaited<ReturnType<typeof undoChange>>> {
+): Promise<UndoResult> {
   const result = await undoChange(id, undo);
   refresh();
   return result;
