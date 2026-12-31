@@ -21,7 +21,7 @@ Pour changer de base, copier `.env.example` vers `.env.local`.
 
 - `/` : Aujourd'hui, les relances en retard et du jour.
 - `/contacts` : ajouter un contact et voir la liste complète. `/contacts/<id>` ouvre sa fiche.
-- `/pipeline` : les contacts rangés par étape.
+- `/pipeline` : les contacts rangés par étape, à glisser d'une étape à l'autre (souris, doigt, ou Alt + flèches).
 
 ## Vérifier
 

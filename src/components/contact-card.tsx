@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { FollowUpBadge } from "@/components/follow-up-badge";
+import { StageDot, stageTone } from "@/components/stage-dot";
 
 type ContactCardProps = {
   name: string;
@@ -21,15 +23,18 @@ export function ContactCard({
   children,
 }: ContactCardProps) {
   return (
-    <article className="rounded-lg border bg-card px-3.5 py-3 text-sm text-card-foreground">
+    <article className="rounded-xl border bg-card p-4 text-sm text-card-foreground shadow-xs">
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="min-w-0 text-base font-semibold wrap-anywhere">{name}</h4>
         {stage && (
-          <p
-            className={`shrink-0 font-medium ${stage.lost ? "text-muted-foreground" : ""}`}
-          >
-            {stage.label}
-          </p>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <StageDot position={stage.position} lost={stage.lost} />
+            <p
+              className={`font-medium ${stage.lost ? "text-muted-foreground" : ""}`}
+            >
+              {stage.label}
+            </p>
+          </div>
         )}
       </div>
       {company && (
@@ -43,12 +48,12 @@ export function ContactCard({
               ? `Étape ${stage.position} sur ${stage.total}`
               : "Étape inconnue"
           }
-          className="my-2.5 flex gap-0.75"
+          className="my-3 flex gap-1"
         >
           {Array.from({ length: stage.total }, (_, index) => (
             <span
               key={index}
-              className={`h-1 flex-1 ${index >= stage.position ? "bg-secondary" : stage.lost ? "bg-muted-foreground" : "bg-primary"}`}
+              className={`h-1.5 flex-1 rounded-full ${index < stage.position ? stageTone(stage.position, stage.lost) : "bg-secondary"}`}
             />
           ))}
         </div>
@@ -57,27 +62,23 @@ export function ContactCard({
         {email && <Row label="Email">{email}</Row>}
         {phone && (
           <Row label="Téléphone">
-            <span className="font-mono">{phone}</span>
+            <span className="tabular-nums">{phone}</span>
           </Row>
         )}
         {followUp && (
           <Row label="Relance">
-            <span
-              className={`font-mono ${followUp.due ? "font-semibold text-due" : ""}`}
-            >
-              {followUp.label}
-            </span>
+            <FollowUpBadge {...followUp} />
           </Row>
         )}
       </dl>
-      {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="mt-4 flex flex-wrap gap-2">{children}</div>}
     </article>
   );
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right wrap-anywhere">{children}</dd>
     </div>

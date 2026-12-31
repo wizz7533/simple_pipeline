@@ -246,3 +246,29 @@ test("une prochaine date refusée renvoie l'erreur, garde la saisie et ne rafra�
     { followUp: "2099-12-28" },
   ]);
 });
+
+test("déplacer puis annuler rafraîchissent le pipeline", async () => {
+  const id = await addPlanned();
+  const [{ version }] = await service.getContacts();
+  const result = await actions.moveContactAction(id, version, "lost");
+  if (!result.ok) throw new Error(result.error);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(await service.getContacts()).toMatchObject([
+    { lost: true, followUp: null },
+  ]);
+
+  expect(await actions.undoMoveAction(id, result.undo)).toEqual({ ok: true });
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(await service.getContacts()).toMatchObject([
+    { lost: false, followUp: "2099-12-28" },
+  ]);
+});
+
+test("un déplacement refusé renvoie l'erreur et rafraîchit, pour montrer l'état réel", async () => {
+  const id = await addPlanned();
+  expect(await actions.moveContactAction(id, 1, "contacted")).toMatchObject({
+    ok: false,
+  });
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(await service.getContacts()).toMatchObject([{ stage: "to_contact" }]);
+});

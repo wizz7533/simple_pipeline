@@ -16,9 +16,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
-  --font-heading: var(--font-plex-sans);
+  --font-sans: var(--font-figtree);
+  --font-heading: var(--font-figtree);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -36,6 +35,12 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-due: var(--due);
+  --color-due-soft: var(--due-soft);
+  --color-stage-1: var(--stage-1);
+  --color-stage-2: var(--stage-2);
+  --color-stage-3: var(--stage-3);
+  --color-stage-4: var(--stage-4);
+  --color-stage-5: var(--stage-5);
   --color-overlay: var(--overlay);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -74,40 +79,46 @@
 :root,
 .light,
 .dark {
-  --background: light-dark(#f4f6f5, #0f1614);
-  --foreground: light-dark(#17211e, #e3eae7);
-  --card: light-dark(#ffffff, #17201d);
-  --card-foreground: light-dark(#17211e, #e3eae7);
-  --popover: light-dark(#ffffff, #17201d);
-  --overlay: light-dark(#17211e33, #00000080);
-  --popover-foreground: light-dark(#17211e, #e3eae7);
-  --primary: light-dark(#0e5e4b, #6ccfb1);
-  --primary-foreground: light-dark(#ffffff, #06231b);
-  --secondary: light-dark(#e1e8e5, #26322e);
-  --secondary-foreground: light-dark(#17211e, #e3eae7);
-  --muted: light-dark(#eaefed, #1e2926);
-  --muted-foreground: light-dark(#55635e, #9dada7);
-  --accent: light-dark(#dcebe5, #203b33);
-  --accent-foreground: light-dark(#17211e, #e3eae7);
+  --background: light-dark(#f5f7f4, #101714);
+  --foreground: light-dark(#14231d, #e8f0ec);
+  --card: light-dark(#ffffff, #1a2420);
+  --card-foreground: light-dark(#14231d, #e8f0ec);
+  --popover: light-dark(#ffffff, #1a2420);
+  --overlay: light-dark(#14231d66, #00000080);
+  --popover-foreground: light-dark(#14231d, #e8f0ec);
+  --primary: light-dark(#0b7358, #74dcbb);
+  --primary-foreground: light-dark(#ffffff, #06261c);
+  --secondary: light-dark(#e1e9e4, #2a3832);
+  --secondary-foreground: light-dark(#14231d, #e8f0ec);
+  --muted: light-dark(#e9eeea, #17201c);
+  --muted-foreground: light-dark(#53635b, #a3b4ac);
+  --accent: light-dark(#d9f0e6, #1f4034);
+  --accent-foreground: light-dark(#14231d, #e8f0ec);
   --destructive: light-dark(#b42318, #ff9a8f);
-  --border: light-dark(#cdd6d2, #2d3a36);
-  --input: light-dark(#7a8983, #6a7b75);
-  --due: light-dark(#8a5200, #f0b55a);
-  --ring: light-dark(#0e5e4b, #6ccfb1);
+  --border: light-dark(#dae2dc, #2c3a34);
+  --input: light-dark(#7c8b84, #6f8179);
+  --due: light-dark(#b03a0c, #ffab7d);
+  --due-soft: light-dark(#ffe8dc, #45281a);
+  --stage-1: light-dark(#4668e8, #8aa4ff);
+  --stage-2: light-dark(#8450d8, #bd9bff);
+  --stage-3: light-dark(#b87200, #ffc561);
+  --stage-4: light-dark(#cf3d74, #ff94bb);
+  --stage-5: light-dark(#0b8463, #5fdcb4);
+  --ring: light-dark(#0b7358, #74dcbb);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.3125rem;
-  --sidebar: light-dark(#ffffff, #17201d);
-  --sidebar-foreground: light-dark(#17211e, #e3eae7);
-  --sidebar-primary: light-dark(#0e5e4b, #6ccfb1);
-  --sidebar-primary-foreground: light-dark(#ffffff, #06231b);
-  --sidebar-accent: light-dark(#dcebe5, #203b33);
-  --sidebar-accent-foreground: light-dark(#17211e, #e3eae7);
-  --sidebar-border: light-dark(#cdd6d2, #2d3a36);
-  --sidebar-ring: light-dark(#0e5e4b, #6ccfb1);
+  --radius: 0.625rem;
+  --sidebar: light-dark(#0e3d31, #0a1c17);
+  --sidebar-foreground: light-dark(#e4f3ec, #e4f3ec);
+  --sidebar-primary: light-dark(#74dcbb, #74dcbb);
+  --sidebar-primary-foreground: light-dark(#06261c, #06261c);
+  --sidebar-accent: light-dark(#1c5747, #1b3a30);
+  --sidebar-accent-foreground: light-dark(#e4f3ec, #e4f3ec);
+  --sidebar-border: light-dark(#1c5747, #1b3a30);
+  --sidebar-ring: light-dark(#e4f3ec, #e4f3ec);
 }
 
 @layer base {

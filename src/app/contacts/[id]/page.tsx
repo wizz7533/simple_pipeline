@@ -17,7 +17,7 @@ export default function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   return (
     <>
       <MainNav current="/contacts" />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-6 py-8">
+      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col gap-8 px-6 py-8">
         <Suspense fallback={<p>Chargement…</p>}>
           <ContactDetails params={params} />
         </Suspense>
@@ -36,7 +36,7 @@ async function ContactDetails({
 
   return (
     <>
-      <h1 className="text-3xl font-semibold">Fiche du contact</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Fiche du contact</h1>
       <EditContactForm
         id={contact.id}
         version={contact.version}
@@ -56,7 +56,7 @@ async function ContactDetails({
 function MissingContact() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl font-semibold">Ce contact n&apos;existe pas</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Ce contact n&apos;existe pas</h1>
       <p className="text-muted-foreground">
         Il a peut-être été supprimé. Tu peux le créer ou revenir à
         l&apos;accueil.

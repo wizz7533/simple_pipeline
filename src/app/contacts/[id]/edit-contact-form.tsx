@@ -72,7 +72,7 @@ function EditForm({ id, version, initialValues }: EditContactFormProps) {
           name="phone"
           label="Téléphone (facultatif)"
           type="tel"
-          className="font-mono"
+          className="tabular-nums"
           defaultValue={values.phone}
         />
         {values.stage !== undefined && (
@@ -118,7 +118,7 @@ function EditForm({ id, version, initialValues }: EditContactFormProps) {
             name="followUp"
             label="Relance (facultatif)"
             type="date"
-            className="font-mono"
+            className="tabular-nums"
             defaultValue={values.followUp}
             error={errors?.followUp}
             autoFocus={Boolean(

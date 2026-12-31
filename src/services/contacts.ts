@@ -6,17 +6,18 @@ import {
   listContacts,
   listContactsToFollowUp,
   moveContact,
+  placeContact,
   replaceFollowUp,
   saveContact,
   setContactLost,
 } from "@/data/contacts";
 import { isCalendarDate, todayInParis } from "@/services/follow-ups";
+import { canMove, isPlace, moved } from "@/services/pipeline";
 import {
   isOpen,
   isStageKey,
   nextStage,
   type Progress,
-  type StageKey,
   STAGES,
 } from "@/services/stages";
 
@@ -52,6 +53,7 @@ const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
 const CONTACT_CHANGED =
   "Ce contact a été modifié entre-temps. Recharge la page pour voir sa fiche à jour.";
+const STAGE_UNKNOWN = "Cette étape n'existe pas.";
 const DATE_UNKNOWN = "Cette date n'existe pas.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
@@ -85,28 +87,6 @@ export async function addContact(input: {
 
 export async function getContacts(): Promise<Contact[]> {
   return (await listContacts()).map(toContact);
-}
-
-export type Pipeline = {
-  /** Une par étape, dans l'ordre, même vide. */
-  columns: { key: StageKey; label: string; contacts: Contact[] }[];
-  lost: Contact[];
-  /** Étape en base absente de `STAGES` : à corriger dans la fiche. */
-  unknown: Contact[];
-};
-
-export async function getPipeline(): Promise<Pipeline> {
-  const contacts = await getContacts();
-  const active = contacts.filter(({ lost }) => !lost);
-  return {
-    columns: STAGES.map(({ key, label }) => ({
-      key,
-      label,
-      contacts: active.filter(({ stage }) => stage === key),
-    })),
-    lost: contacts.filter(({ lost }) => lost),
-    unknown: active.filter(({ stage }) => stage === null),
-  };
 }
 
 /** `id` vient de l'adresse de la page : il peut être n'importe quel texte. */
@@ -150,7 +130,7 @@ export async function updateContact(
     if (!input.stage) {
       errors.stage = "Choisis une étape.";
     } else if (!isStageKey(input.stage)) {
-      errors.stage = "Cette étape n'existe pas.";
+      errors.stage = STAGE_UNKNOWN;
     } else if (contact.lost) {
       errors.stage = "Rouvre ce contact avant de changer son étape.";
     } else {
@@ -212,6 +192,70 @@ export async function reopenContact(id: number): Promise<void> {
 
 export async function removeContact(id: number): Promise<void> {
   await deleteContact(id);
+}
+
+/** De quoi annuler un déplacement : l'état d'avant, et la version d'après. */
+export type MoveUndo = {
+  version: number;
+  stage: string;
+  lost: boolean;
+  followUp: string | null;
+};
+
+export type MoveContactResult =
+  | { ok: true; undo: MoveUndo }
+  | { ok: false; error: string };
+
+/** `to` est une étape, ou "lost". `version` est celle du contact affiché. */
+export async function moveContactTo(
+  id: number,
+  version: number,
+  to: string,
+): Promise<MoveContactResult> {
+  if (!isPlace(to)) return { ok: false, error: STAGE_UNKNOWN };
+  const row = await findContact(id);
+  if (!row) return { ok: false, error: CONTACT_GONE };
+  if (row.version !== version) return { ok: false, error: CONTACT_CHANGED };
+  const contact = toContact(row);
+  if (!canMove(contact, to)) {
+    return { ok: false, error: "Ce déplacement n'est pas possible." };
+  }
+
+  const { stage, lost, followUp } = moved(contact, to);
+  const saved = await placeContact({
+    id,
+    version,
+    stage: stage ?? row.stage,
+    lost,
+    followUp,
+  });
+  if (!saved) return { ok: false, error: CONTACT_CHANGED };
+  return {
+    ok: true,
+    undo: {
+      version: version + 1,
+      stage: row.stage,
+      lost: row.lost,
+      followUp: row.followUp,
+    },
+  };
+}
+
+/** Une relance en retard est rendue telle quelle. */
+export async function undoMove(
+  id: number,
+  { version, stage, lost, followUp }: MoveUndo,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isStageKey(stage)) return { ok: false, error: STAGE_UNKNOWN };
+  if (followUp && !isOpen({ stage, lost })) {
+    return { ok: false, error: FOLLOW_UP_CLOSED };
+  }
+  if (followUp && !isCalendarDate(followUp)) {
+    return { ok: false, error: DATE_UNKNOWN };
+  }
+  return (await placeContact({ id, version, stage, lost, followUp }))
+    ? { ok: true }
+    : { ok: false, error: CONTACT_CHANGED };
 }
 
 export type CompleteFollowUpResult =

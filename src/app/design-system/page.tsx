@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { TextField } from "@/components/text-field";
 import {
@@ -13,7 +14,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { FollowUpBadge } from "@/components/follow-up-badge";
 import { MainNav } from "@/components/main-nav";
+import { Notice } from "@/components/notice";
+import { PipelineCard } from "@/components/pipeline-card";
+import { StageDot } from "@/components/stage-dot";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +47,8 @@ const colors = [
   { name: "Danger", token: "destructive", className: "bg-destructive" },
   { name: "Filet", token: "border", className: "bg-border" },
   { name: "À relancer", token: "due", className: "bg-due" },
+  { name: "Fond de relance", token: "due-soft", className: "bg-due-soft" },
+  { name: "Menu", token: "sidebar", className: "bg-sidebar" },
   { name: "Voile", token: "overlay", className: "bg-overlay" },
 ];
 
@@ -49,9 +57,9 @@ const stages = ["À contacter", "Contacté", "Rendez-vous", "Proposition", "Sign
 
 export default function DesignSystemPage() {
   return (
-    <main className="flex flex-1 flex-col">
+    <main className="flex min-w-0 flex-1 flex-col">
       <h1 className="px-6 py-5 text-2xl font-semibold">
-        Design system : Régie
+        Design system : Régie adoucie
       </h1>
       <div className="grid flex-1 lg:grid-cols-2">
         <Showcase mode="light" title="Clair" />
@@ -104,7 +112,7 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
           <p className="mt-2 text-sm text-muted-foreground">
             Texte secondaire : dernière prise de contact par email.
           </p>
-          <p className="mt-2 font-mono">01 99 00 12 34 · 28/12/2026</p>
+          <p className="mt-2 tabular-nums">01 99 00 12 34 · 28/12/2026</p>
         </Block>
 
         <Block title="Boutons">
@@ -170,7 +178,7 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
               id={id("field-phone")}
               label="Téléphone (facultatif)"
               defaultValue="01 99 00 12 34"
-              className="font-mono"
+              className="tabular-nums"
             />
             <TextField
               id={id("field-email")}
@@ -183,7 +191,7 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
               label="Relance (facultatif)"
               type="date"
               defaultValue="2026-12-28"
-              className="font-mono"
+              className="tabular-nums"
             />
             <TextField
               id={id("field-disabled")}
@@ -216,18 +224,55 @@ function Showcase({ mode, title }: { mode: "light" | "dark"; title: string }) {
           </AlertDialog>
         </Block>
 
-        <Block title="Barre de navigation">
-          <MainNav current="/contacts" />
+        <Block title="Étapes et relances">
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
+            {stages.map((stage, index) => (
+              <li key={stage} className="flex items-center gap-1.5">
+                <StageDot position={index + 1} />
+                {stage}
+              </li>
+            ))}
+            <li className="flex items-center gap-1.5">
+              <StageDot position={0} />
+              Perdu
+            </li>
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <FollowUpBadge label="28/12/2026" due={false} />
+            <FollowUpBadge label="Aujourd'hui" due />
+          </div>
         </Block>
 
-        <Block title="Carte compacte, pour Pipeline">
-          <ContactCard
-            name="Camille Exemple"
-            company="Atelier Modèle"
-            followUp={{ label: "28/12/2026", due: false }}
-          >
-            <Button>Étape suivante</Button>
-          </ContactCard>
+        <Block title="Message">
+          <Notice action={<Button variant="secondary">Annuler</Button>}>
+            Camille Exemple : Contacté
+          </Notice>
+        </Block>
+
+        <Block title="Menu">
+          <MainNav
+            current="/contacts"
+            className="static order-none rounded-xl md:h-72"
+          />
+        </Block>
+
+        <Block title="Choix du thème, pour toute l'app">
+          <ThemeToggle />
+        </Block>
+
+        <Block title="Carte du pipeline">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <PipelineCard
+              name="Camille Exemple"
+              company="Atelier Modèle"
+              followUp={{ label: "Aujourd'hui", due: true }}
+            >
+              <Button variant="ghost" size="icon" aria-label="Étape suivante">
+                <ArrowRight />
+              </Button>
+            </PipelineCard>
+            <PipelineCard name="Alix Fictif" />
+          </div>
         </Block>
 
         <Block title="Carte de contact">
