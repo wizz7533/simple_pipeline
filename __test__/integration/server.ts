@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import "./session";
 
 // Lance le build de production sur un port libre. Nécessite `next build` avant.
 export async function startServer(env: Record<string, string>) {

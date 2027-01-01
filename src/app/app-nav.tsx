@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { CountBadge } from "@/components/count-badge";
 import { MainNav } from "@/components/main-nav";
 import { NewContactButton } from "./new-contact-button";
+import { SignOutButton } from "./sign-out-button";
 import { getContactsToFollowUp } from "@/services/contacts";
 
 /** Le menu, avec « Nouveau contact » et le nombre de personnes à relancer. */
@@ -22,6 +23,9 @@ export function AppNav({
           <Plus />
           <span className="hidden md:inline">Nouveau contact</span>
         </NewContactButton>
+      }
+      account={
+        <SignOutButton className="h-12 w-full justify-start gap-3 px-3 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring" />
       }
       badge={
         <Suspense fallback={null}>

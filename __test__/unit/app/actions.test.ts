@@ -6,6 +6,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 // Hors d'un serveur Next.js, `refresh` lève une erreur.
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ refresh }));
+// Sans session : l'accès est libre tant que l'app n'a pas de mot de passe.
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined }),
+}));
 
 let dir: string;
 let actions: typeof import("@/app/actions");
@@ -170,4 +174,36 @@ test("une prochaine date refusée renvoie l'erreur et garde la relance", async (
   expect(await service.getContacts()).toMatchObject([
     { followUp: "2099-12-28" },
   ]);
+});
+
+test("sans session, chaque action renvoie vers la connexion et n'écrit rien", async () => {
+  const id = await addPlanned();
+  const [contact] = await service.getContacts();
+  const row = { ...contact, stage: "meeting" };
+  const removed = { ...row, id: id + 1, createdAt: "2026-12-23 10:00:00" };
+  vi.stubEnv("APP_PASSWORD", "un mot de passe très long");
+  vi.stubEnv("SESSION_SECRET", "s".repeat(32));
+
+  const calls: Record<string, () => Promise<unknown>> = {
+    addContactAction: () => actions.addContactAction(initialState, form(filled)),
+    updateContactAction: () =>
+      actions.updateContactAction(id, contact.version, { name: "Alix" }),
+    removeContactAction: () => actions.removeContactAction(id),
+    restoreContactAction: () => actions.restoreContactAction(removed),
+    moveContactAction: () =>
+      actions.moveContactAction(id, contact.version, "proposal"),
+    undoChangeAction: () => actions.undoChangeAction(id, row),
+    completeFollowUpAction: () =>
+      actions.completeFollowUpAction(id, contact.version, ""),
+  };
+  // Une nouvelle action doit être ajoutée ici.
+  expect(Object.keys(calls).sort()).toEqual(Object.keys(actions).sort());
+
+  for (const [name, call] of Object.entries(calls)) {
+    await expect(call(), name).rejects.toMatchObject({
+      digest: expect.stringContaining("/connexion"),
+    });
+  }
+  expect(refresh).not.toHaveBeenCalled();
+  expect(await service.getContacts()).toEqual([contact]);
 });

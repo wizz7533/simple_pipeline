@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { requireSession } from "@/app/require-session";
 import {
   addContact,
   type ChangeResult,
@@ -34,6 +35,7 @@ export async function addContactAction(
   previous: ContactFormState,
   formData: FormData,
 ): Promise<ContactFormState> {
+  await requireSession();
   const values = {
     name: readText(formData, "name"),
     company: readText(formData, "company"),
@@ -61,6 +63,7 @@ export async function updateContactAction(
   version: number,
   changes: Partial<ContactInput>,
 ): Promise<UpdateContactResult> {
+  await requireSession();
   const result = await updateContact(id, version, changes);
   refresh();
   return result;
@@ -70,6 +73,7 @@ export async function updateContactAction(
 export async function removeContactAction(
   id: number,
 ): Promise<RemovedContact | null> {
+  await requireSession();
   const removed = await removeContact(id);
   refresh();
   return removed;
@@ -78,6 +82,7 @@ export async function removeContactAction(
 export async function restoreContactAction(
   contact: RemovedContact,
 ): Promise<UndoResult> {
+  await requireSession();
   const result = await restoreContact(contact);
   refresh();
   return result;
@@ -88,6 +93,7 @@ export async function moveContactAction(
   version: number,
   to: string,
 ): Promise<ChangeResult> {
+  await requireSession();
   const result = await moveContactTo(id, version, to);
   refresh();
   return result;
@@ -97,6 +103,7 @@ export async function undoChangeAction(
   id: number,
   undo: ChangeUndo,
 ): Promise<UndoResult> {
+  await requireSession();
   const result = await undoChange(id, undo);
   refresh();
   return result;
@@ -107,6 +114,7 @@ export async function completeFollowUpAction(
   version: number,
   next: string,
 ): Promise<ChangeResult> {
+  await requireSession();
   const result = await completeFollowUp(id, version, next);
   refresh();
   return result;
