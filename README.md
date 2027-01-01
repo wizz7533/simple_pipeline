@@ -17,8 +17,19 @@ L'app est servie sur http://localhost:3000. La page `/exemple` teste les routes 
 La base SQLite est créée dans `data/pipeline.db` (non versionné) à la première requête.
 Pour changer de base, copier `.env.example` vers `.env.local`.
 
+## Accès
+
+Un seul mot de passe protège l'app. Deux variables, à générer avec `openssl rand -base64 32` :
+
+- `APP_PASSWORD` : le mot de passe, 20 caractères au moins.
+- `SESSION_SECRET` : signe les sessions de 30 jours, 32 caractères au moins.
+
+Changer l'une des deux déconnecte tous les appareils. Si l'une manque ou est trop courte, l'accès est libre
+avec `pnpm dev`, et tout est refusé (503) en production, `pnpm start` compris.
+
 ## Écrans
 
+- `/connexion` : le mot de passe. « Se déconnecter » est dans le menu, ou en bas d'Aujourd'hui sur mobile.
 - `/` : Aujourd'hui, les relances en retard et du jour, à marquer faites ou à reporter en un clic, puis les prochaines.
 - `/contacts` : rechercher, filtrer par étape. `/contacts/<id>` ouvre la fiche, en panneau depuis un écran ou en pleine page par un lien direct.
 - « Nouveau contact », dans le menu de tous les écrans.

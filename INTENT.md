@@ -15,7 +15,8 @@ Next.js, composants shadcn, déploiement sur Vercel.
 Un seul utilisateur.
 
 ## Hors périmètre
-Pas d'authentification, pas de gestion de droits, pas de multi-utilisateur.
+Un seul mot de passe protège l'app, pas de comptes.
+Pas de gestion de droits, pas de multi-utilisateur.
 
 ## Critères d'acceptation
 - J'ajoute un contact, il apparaît dans la liste.

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startServer } from "./server";
+import { signedIn } from "./session";
 
 let dir: string;
 let file: string;
@@ -19,7 +20,8 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const get = (path: string) => fetch(`${server!.url}${path}`);
+const get = (path: string) => 
+  fetch(`${server!.url}${path}`, signedIn());
 
 // En premier : les autres routes qui lisent la base créeraient le fichier.
 test("/exemple interroge la base à la requête", async () => {

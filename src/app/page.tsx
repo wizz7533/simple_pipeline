@@ -13,6 +13,7 @@ import {
 import { arrangeToday } from "@/services/today";
 import { AppNav } from "./app-nav";
 import { NewContactButton } from "./new-contact-button";
+import { SignOutButton } from "./sign-out-button";
 import { TodayList } from "./today-list";
 
 export const metadata: Metadata = {
@@ -27,6 +28,8 @@ export default function TodayPage() {
         <Suspense fallback={<p>Chargement…</p>}>
           <Today />
         </Suspense>
+        {/* Sur grand écran, ce bouton est dans le menu. */}
+        <SignOutButton className="mt-8 md:hidden" />
       </main>
     </>
   );

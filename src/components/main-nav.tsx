@@ -17,11 +17,19 @@ type MainNavProps = {
   badge?: ReactNode;
   /** Bouton toujours visible. */
   action?: ReactNode;
+  /** Sous le thème, sur grand écran : la barre du bas n'a pas la place. */
+  account?: ReactNode;
   className?: string;
 };
 
 /** En bas sur mobile, à gauche sur grand écran. */
-export function MainNav({ current, badge, action, className }: MainNavProps) {
+export function MainNav({
+  current,
+  badge,
+  action,
+  account,
+  className,
+}: MainNavProps) {
   return (
     <nav
       aria-label="Écrans"
@@ -51,6 +59,7 @@ export function MainNav({ current, badge, action, className }: MainNavProps) {
         withLabel
         className="order-2 h-12 w-12 md:order-none md:w-full md:justify-start md:gap-3 md:px-3 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring"
       />
+      {account && <div className="hidden md:block">{account}</div>}
     </nav>
   );
 }

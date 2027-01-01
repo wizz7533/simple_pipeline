@@ -5,6 +5,7 @@ import { type BrowserContextOptions, chromium } from "playwright-core";
 import { vi } from "vitest";
 import { getDatabase } from "@/data/client";
 import { startServer } from "./server";
+import { sessionCookie } from "./session";
 
 /** L'app et Chrome, sur une base temporaire que le test partage. */
 export async function startApp() {
@@ -16,8 +17,13 @@ export async function startApp() {
 
   return {
     url: server.url,
-    async newPage(options?: BrowserContextOptions) {
+    /** Une page déjà connectée, sauf avec `signedOut`. */
+    async newPage({
+      signedOut = false,
+      ...options
+    }: BrowserContextOptions & { signedOut?: boolean } = {}) {
       const page = await browser.newPage(options);
+      if (!signedOut) await page.context().addCookies([sessionCookie()]);
       page.setDefaultTimeout(5_000);
       return page;
     },

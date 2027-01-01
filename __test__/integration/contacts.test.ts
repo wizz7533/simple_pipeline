@@ -6,6 +6,7 @@ import { getDatabase } from "@/data/client";
 import { addContact } from "@/services/contacts";
 import { todayInParis } from "@/services/follow-ups";
 import { startServer } from "./server";
+import { signedIn } from "./session";
 import { moveTo, save } from "./steps";
 
 let dir: string;
@@ -25,7 +26,7 @@ afterAll(async () => {
 });
 
 const html = async (path: string) =>
-  (await fetch(`${server!.url}${path}`)).text();
+  (await fetch(`${server!.url}${path}`, signedIn())).text();
 const home = () => html("/");
 const list = () => html("/contacts");
 
@@ -51,7 +52,7 @@ test("un contact et son étape restent après un redémarrage", async () => {
 });
 
 test("la fiche affiche les valeurs du contact", async () => {
-  const response = await fetch(`${server!.url}/contacts/1`);
+  const response = await fetch(`${server!.url}/contacts/1`, signedIn());
   expect(response.status).toBe(200);
   expect(await response.text()).toMatch(/<input[^>]*value="Camille Exemple"/);
 });
