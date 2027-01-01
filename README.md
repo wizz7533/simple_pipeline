@@ -27,6 +27,9 @@ Un seul mot de passe protège l'app. Deux variables, à générer avec `openssl 
 Changer l'une des deux déconnecte tous les appareils. Si l'une manque ou est trop courte, l'accès est libre
 avec `pnpm dev`, et tout est refusé (503) en production, `pnpm start` compris.
 
+« Se déconnecter » efface la session de ce navigateur, mais ne l'annule pas sur le serveur : une copie du cookie
+resterait valable jusqu'à la fin de ses 30 jours. En cas de doute, changer `SESSION_SECRET`, puis redéployer.
+
 ## Écrans
 
 - `/connexion` : le mot de passe. « Se déconnecter » est dans le menu, ou en bas d'Aujourd'hui sur mobile.
