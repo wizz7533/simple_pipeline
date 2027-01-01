@@ -50,6 +50,9 @@ test("/design-system affiche les versions claire et sombre", async () => {
   const html = await response.text();
   expect(html).toMatch(/<section[^>]*class="light /);
   expect(html).toMatch(/<section[^>]*class="dark /);
+  for (const section of html.split(/<section[^>]*class="(?:light|dark) /).slice(1)) {
+    expect(section).toContain('data-slot="skeleton"');
+  }
 });
 
 test("une route inconnue renvoie une 404", async () => {
