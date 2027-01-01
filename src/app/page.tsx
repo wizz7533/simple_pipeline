@@ -15,6 +15,7 @@ import { AppNav } from "./app-nav";
 import { NewContactButton } from "./new-contact-button";
 import { SignOutButton } from "./sign-out-button";
 import { TodayList } from "./today-list";
+import { TodaySkeleton } from "./today-skeleton";
 
 export const metadata: Metadata = {
   title: "Aujourd'hui · simple_pipeline",
@@ -25,7 +26,7 @@ export default function TodayPage() {
     <>
       <AppNav current="/" />
       <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 py-8 md:px-7">
-        <Suspense fallback={<p>Chargement…</p>}>
+        <Suspense fallback={<TodaySkeleton />}>
           <Today />
         </Suspense>
         {/* Sur grand écran, ce bouton est dans le menu. */}
