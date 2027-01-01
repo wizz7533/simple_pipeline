@@ -4,6 +4,7 @@ import { type ComponentProps, useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { signOutAction } from "@/app/connexion/actions";
 import { useNotices } from "@/app/notice-provider";
+import { isSessionExpired } from "@/app/session-expired";
 import { Button } from "@/components/ui/button";
 
 export function SignOutButton(props: ComponentProps<typeof Button>) {
@@ -14,11 +15,15 @@ export function SignOutButton(props: ComponentProps<typeof Button>) {
     startTransition(async () => {
       try {
         await signOutAction();
-        // Recharge tout : aucun écran déjà visité ne reste en mémoire.
-        window.location.replace("/connexion");
-      } catch {
-        notify({ text: "La déconnexion a échoué. Réessaie dans un instant." });
+      } catch (error) {
+        // Une session expirée est déjà fermée.
+        if (!isSessionExpired(error)) {
+          notify({ text: "La déconnexion a échoué. Réessaie dans un instant." });
+          return;
+        }
       }
+      // Recharge tout : aucun écran déjà visité ne reste en mémoire.
+      window.location.replace("/connexion");
     });
   }
 

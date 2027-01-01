@@ -28,7 +28,7 @@ Le sens des dépendances est `src/app` et `src/components` → `src/services` �
 - **Base ouverte à la première requête** (`getDatabase()` dans `src/data/client.ts`), jamais à l'import : le build ne doit pas toucher à la base. Les fonctions de données reçoivent le client en paramètre, avec `getDatabase()` par défaut, pour être testées sur une base temporaire.
 - **`cacheComponents` est actif** : un composant qui lit la base appelle `await connection()` et se place sous un `<Suspense>`. Sinon, la valeur lue est figée au build.
 - **Configuration** : `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `APP_PASSWORD` et `SESSION_SECRET` (voir `.env.example`). Par défaut, `file:data/pipeline.db`, non versionné.
-- **Accès** : `src/proxy.ts` ferme tout sans session, sauf `/connexion`. Toute nouvelle action commence par `await requireSession()` et s'ajoute au test de refus de `actions.test.ts` : une action peut être appelée depuis `/connexion`. Les règles sont dans `src/services/session.ts`.
+- **Accès** : `src/proxy.ts` ferme tout sans session, sauf `/connexion`. Toute nouvelle action commence par `await requireSession()` et s'ajoute au test de refus de `actions.test.ts` : une action peut être appelée depuis `/connexion`. Les règles sont dans `src/services/session.ts`. Session expirée : le proxy répond 401 à une action, et l'appel se termine par `.catch(refuseIfExpired)` pour garder l'écran et la saisie.
 - **Tests d'intégration** : `__test__/integration/server.ts` lance le vrai `next start` sur un port libre, avec une base temporaire. Ils testent le dernier build, pas le code source.
 
 ## shadcn

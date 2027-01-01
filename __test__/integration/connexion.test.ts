@@ -118,33 +118,110 @@ test.each([
   await atSignIn();
 });
 
-test("une session perdue en cours de saisie renvoie vers la connexion, sans rien enregistrer", async () => {
-  await page.context().addCookies([sessionCookie()]);
-  await page.goto(url(`/contacts/${id}`));
-  const phone = page.getByLabel("Téléphone", { exact: true });
-  await phone.waitFor();
+const expired = () =>
+  page.getByText("Ta session a expiré : rien n'a été enregistré.").first();
 
+/** Ouvre un écran avec une session, qui expire ensuite. */
+async function openThenExpire(path: string, ready: () => Promise<unknown>) {
+  await page.context().addCookies([sessionCookie()]);
+  await page.goto(url(path));
+  await ready();
   await page.context().clearCookies();
-  await phone.fill("01 99 00 12 34");
-  await phone.press("Enter");
-  await atSignIn();
-  await password().waitFor();
-  expect(await page.getByText("modification enregistrée").count()).toBe(0);
-  expect(await getContact(String(id))).toMatchObject({ phone: null });
+}
+
+/** Se reconnecte dans le nouvel onglet, puis le ferme. */
+async function reconnect() {
+  const opened = page.context().waitForEvent("page");
+  await page.getByRole("link", { name: "Se reconnecter" }).click();
+  const tab = await opened;
+  await tab.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD);
+  await tab.getByRole("button", { name: "Se connecter" }).click();
+  await tab.waitForURL(url("/"));
+  await tab.close();
+}
+
+test("session expirée : « Nouveau contact » garde la saisie, puis l'enregistre après reconnexion", async () => {
+  await openThenExpire("/contacts", () => button("Nouveau contact").waitFor());
+  await button("Nouveau contact").click();
+  const fields = {
+    Nom: "Sacha Exemple",
+    "Entreprise (facultatif)": "Atelier",
+    "Email (facultatif)": "sacha@example.com",
+    "Téléphone (facultatif)": "01 99 00 12 34",
+    "Première relance (facultatif)": "2099-12-28",
+  };
+  const field = (label: string) => page.getByLabel(label, { exact: true });
+  for (const [label, value] of Object.entries(fields)) {
+    await field(label).fill(value);
+  }
+  await button("Ajouter").click();
+  await expired().waitFor();
+  for (const [label, value] of Object.entries(fields)) {
+    expect(await field(label).inputValue()).toBe(value);
+  }
+  expect(await getContacts()).toHaveLength(1);
+
+  await reconnect();
+  await button("Ajouter").click();
+  await page.getByText("Sacha Exemple : contact ajouté").waitFor();
+  expect((await getContacts())[0]).toMatchObject({
+    name: "Sacha Exemple",
+    company: "Atelier",
+    email: "sacha@example.com",
+    phone: "01 99 00 12 34",
+    followUp: "2099-12-28",
+  });
 });
 
-test("une session perdue renvoie vers la connexion en reportant une relance", async () => {
-  await save(id, { followUp: todayInParis() });
-  await page.context().addCookies([sessionCookie()]);
-  await page.goto(url("/"));
-  await button("Reporter à demain").waitFor();
-  const before = await getContact(String(id));
+test.each(["pleine page", "panneau"])(
+  "session expirée : un champ de la fiche garde la saisie, puis l'enregistre (%s)",
+  async (mode) => {
+    const phone = page.getByLabel("Téléphone", { exact: true });
+    if (mode === "panneau") {
+      await openThenExpire("/contacts", async () => {
+        await page.getByRole("link", { name: "Camille Exemple" }).click();
+        await phone.waitFor();
+      });
+    } else {
+      await openThenExpire(`/contacts/${id}`, () => phone.waitFor());
+    }
+    await phone.fill("01 99 00 12 34");
+    await phone.press("Enter");
+    await expired().waitFor();
+    expect(await phone.inputValue()).toBe("01 99 00 12 34");
+    expect(await getContact(String(id))).toMatchObject({ phone: null });
 
-  await page.context().clearCookies();
+    await reconnect();
+    await phone.press("Enter");
+    await page.getByText("modification enregistrée").waitFor();
+    expect(await getContact(String(id))).toMatchObject({
+      phone: "01 99 00 12 34",
+    });
+  },
+);
+
+test("session expirée : reporter une relance ou déplacer une carte ne change rien et l'explique", async () => {
+  await save(id, { followUp: todayInParis() });
+  const before = await getContact(String(id));
+  await openThenExpire("/", () => button("Reporter à demain").waitFor());
   await button("Reporter à demain").click();
+  await expired().waitFor();
+  await button("Reporter à demain").waitFor();
+
+  const card = page.getByRole("link", { name: "Camille Exemple" });
+  await openThenExpire("/pipeline", () => card.waitFor());
+  await card.focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  await expired().waitFor();
+  expect(await getContact(String(id))).toEqual(before);
+});
+
+test("session expirée : « Se déconnecter » mène à la connexion, sans message d'expiration", async () => {
+  await openThenExpire("/contacts", () => button("Se déconnecter").waitFor());
+  await button("Se déconnecter").click();
   await atSignIn();
   await password().waitFor();
-  expect(await getContact(String(id))).toEqual(before);
+  expect(await expired().count()).toBe(0);
 });
 
 test("une session perdue renvoie vers la connexion au changement d'écran, puis y revient", async () => {
@@ -197,9 +274,8 @@ test("une action rejouée sans session est arrêtée par le proxy, même envoyé
   const forwarded = await replay("/connexion");
   expect(await forwarded.text()).toBe("{}");
   const direct = await replay(`/contacts/${id}`);
-  expect(direct.status).toBe(303);
-  expect(direct.headers.get("x-action-redirect")).toContain("/connexion");
-  expect(await direct.text()).toBe("");
+  expect(direct.status).toBe(401);
+  expect(await direct.text()).toBe("session-expiree");
   expect(await getContact(String(id))).toMatchObject({
     phone: "01 99 00 12 34",
     version,

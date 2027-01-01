@@ -9,6 +9,8 @@ import {
 } from "react";
 import { addContactAction, type ContactFormState } from "@/app/actions";
 import { useNotices } from "@/app/notice-provider";
+import { ReconnectLink } from "@/app/reconnect-link";
+import { EXPIRED_TEXT, isSessionExpired } from "@/app/session-expired";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { quickDates, todayInParis } from "@/services/follow-ups";
 
-const initialState: ContactFormState = {
+/** `expired` : la session a expiré, rien n'a été envoyé au service. */
+type FormState = ContactFormState & { expired?: boolean };
+
+const initialState: FormState = {
   attempt: 0,
   values: { name: "", company: "", email: "", phone: "", followUp: "" },
 };
@@ -53,9 +58,27 @@ export function NewContactButton(props: ComponentProps<typeof Button>) {
 function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
   const id = useId();
   const [followUp, setFollowUp] = useState("");
-  const [{ attempt, values, errors }, action, pending] = useActionState(
-    async (previous: ContactFormState, formData: FormData) => {
-      const state = await addContactAction(previous, formData);
+  const [{ attempt, values, errors, expired }, action, pending] = useActionState(
+    async (previous: FormState, formData: FormData): Promise<FormState> => {
+      let state: ContactFormState;
+      try {
+        state = await addContactAction(previous, formData);
+      } catch (error) {
+        if (!isSessionExpired(error)) throw error;
+        // Le formulaire repart de ces valeurs : rien n'est à retaper.
+        const text = (field: string) => String(formData.get(field) ?? "");
+        return {
+          attempt: previous.attempt + 1,
+          values: {
+            name: text("name"),
+            company: text("company"),
+            email: text("email"),
+            phone: text("phone"),
+            followUp: text("followUp"),
+          },
+          expired: true,
+        };
+      }
       if (!state.errors) onAdded(String(formData.get("name")).trim());
       return state;
     },
@@ -129,6 +152,12 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
           </Button>
         ))}
       </div>
+      {expired && (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p className="text-destructive">{EXPIRED_TEXT}</p>
+          <ReconnectLink />
+        </div>
+      )}
       <DialogFooter>
         <DialogClose render={<Button variant="outline" />}>Annuler</DialogClose>
         <Button type="submit" disabled={pending}>

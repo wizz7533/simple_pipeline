@@ -12,6 +12,7 @@ import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { moveContactAction, undoChangeAction } from "@/app/actions";
 import { useNotices } from "@/app/notice-provider";
+import { refuseIfExpired } from "@/app/session-expired";
 import { PipelineCard } from "@/components/pipeline-card";
 import { StageDot } from "@/components/stage-dot";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,11 @@ export function Board({ contacts, today }: BoardProps) {
     lastMoved.current = contact.id;
     startTransition(async () => {
       showMove({ id: contact.id, to });
-      const result = await moveContactAction(contact.id, contact.version, to);
+      const result = await moveContactAction(
+        contact.id,
+        contact.version,
+        to,
+      ).catch(refuseIfExpired);
       notify(
         result.ok
           ? {
