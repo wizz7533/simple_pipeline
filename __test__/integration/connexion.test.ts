@@ -160,7 +160,8 @@ test("une session perdue renvoie vers la connexion au changement d'écran, puis 
   await page.getByText("Camille Exemple").first().waitFor();
 });
 
-test("une action rejouée sans session est refusée, même sur la page de connexion", async () => {
+// `requireSession` est la seconde protection : voir `actions.test.ts`.
+test("une action rejouée sans session est arrêtée par le proxy, même envoyée à /connexion", async () => {
   await page.context().addCookies([sessionCookie()]);
   await page.goto(url(`/contacts/${id}`));
   const sent: Request[] = [];
@@ -191,15 +192,24 @@ test("une action rejouée sans session est refusée, même sur la page de connex
       body,
       redirect: "manual",
     });
-  for (const path of ["/connexion", `/contacts/${id}`]) await replay(path);
+  // Next.js transfère l'action de /connexion vers un écran qui la contient : le
+  // proxy arrête ce transfert, et la réponse est vide.
+  const forwarded = await replay("/connexion");
+  expect(await forwarded.text()).toBe("{}");
+  const direct = await replay(`/contacts/${id}`);
+  expect(direct.status).toBe(303);
+  expect(direct.headers.get("x-action-redirect")).toContain("/connexion");
+  expect(await direct.text()).toBe("");
   expect(await getContact(String(id))).toMatchObject({
     phone: "01 99 00 12 34",
     version,
   });
-  // Témoin : avec la session, cet envoi est bien accepté.
-  await replay(`/contacts/${id}`, { cookie });
+
+  // Témoin : avec la session, le même envoi à /connexion est exécuté.
+  await replay("/connexion", { cookie });
   expect(await getContact(String(id))).toMatchObject({
     phone: "01 99 00 99 99",
+    version: version + 1,
   });
 });
 

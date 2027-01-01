@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 // Hors d'un serveur Next.js, `refresh` lève une erreur.
@@ -176,6 +176,24 @@ test("une prochaine date refusée renvoie l'erreur et garde la relance", async (
   ]);
 });
 
+/** Les seules actions utilisables sans session. */
+const PUBLIC_ACTIONS = ["signInAction", "signOutAction"];
+
+/** Le nom de toutes les actions de `src`, quel que soit leur fichier. */
+async function listActions(): Promise<string[]> {
+  const names: string[] = [];
+  for (const file of globSync("src/**/*.{ts,tsx}")) {
+    const code = readFileSync(file, "utf8");
+    if (!/["']use server["']/.test(code)) continue;
+    // Une action écrite dans un composant échapperait à cette liste.
+    expect(code, `${file} : "use server" va en tête de fichier`).toMatch(
+      /^["']use server["']/,
+    );
+    names.push(...Object.keys(await import(resolve(file))));
+  }
+  return names.sort();
+}
+
 test("sans session, chaque action renvoie vers la connexion et n'écrit rien", async () => {
   const id = await addPlanned();
   const [contact] = await service.getContacts();
@@ -196,8 +214,10 @@ test("sans session, chaque action renvoie vers la connexion et n'écrit rien", a
     completeFollowUpAction: () =>
       actions.completeFollowUpAction(id, contact.version, ""),
   };
-  // Une nouvelle action doit être ajoutée ici.
-  expect(Object.keys(calls).sort()).toEqual(Object.keys(actions).sort());
+  // Une nouvelle action doit être ajoutée ci-dessus, même dans un autre fichier.
+  expect(await listActions()).toEqual(
+    [...Object.keys(calls), ...PUBLIC_ACTIONS].sort(),
+  );
 
   for (const [name, call] of Object.entries(calls)) {
     await expect(call(), name).rejects.toMatchObject({
