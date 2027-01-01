@@ -775,6 +775,32 @@ test.each([
   expect(await service.getContact(String(contact.id))).toEqual(contact);
 });
 
+test("annuler vers un email mal formé est refusé", async () => {
+  const contact = await addPlanned("2026-12-28");
+  expect(
+    await service.undoChange(contact.id, {
+      ...contact,
+      stage: "meeting",
+      email: "pas un email",
+    }),
+  ).toEqual({ ok: false, error: "L'email n'est pas valide." });
+  expect(await service.getContact(String(contact.id))).toEqual(contact);
+});
+
+test("un ancien email mal formé, inchangé, n'empêche pas d'annuler le reste", async () => {
+  const id = await addCamille();
+  const { getDatabase } = await import("@/data/client");
+  await getDatabase().execute({
+    sql: "update contacts set email = 'pas un email' where id = ?",
+    args: [id],
+  });
+  const before = await camille(id);
+  const changed = await update(id, { name: "Alix" });
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await camille(id)).toEqual({ ...before, version: 3 });
+});
+
 test("annuler une relance faite la rend à sa date, même en retard", async () => {
   const id = await addWithFollowUp("Camille", "2026-12-20");
   const done = await complete(id, "2026-12-30");
@@ -869,6 +895,7 @@ test.each([
   { name: " " },
   { lost: true, followUp: "2026-12-28" },
   { followUp: "2026-02-30" },
+  { email: "pas un email" },
 ])("remettre un contact impossible est refusé : %o", async (changes) => {
   const { id } = await addPlanned("2026-12-28");
   const removed = (await service.removeContact(id))!;

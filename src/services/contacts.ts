@@ -192,9 +192,15 @@ export async function restoreContact(
     : { ok: false, error: "Ce contact existe déjà." };
 }
 
-/** Un état rendu par le navigateur se vérifie avant d'être écrit. */
-function stateError(row: ContactRow): string | null {
+/**
+ * Un état rendu par le navigateur se vérifie avant d'être écrit. Un email déjà
+ * mal formé en base (`current`) n'empêche pas d'annuler le reste.
+ */
+function stateError(row: ContactRow, current?: ContactRow): string | null {
   if (!row.name.trim()) return NAME_REQUIRED;
+  if (row.email && row.email !== current?.email && !EMAIL.test(row.email)) {
+    return EMAIL_INVALID;
+  }
   if (!row.followUp) return null;
   if (!isOpen(toContact(row))) return FOLLOW_UP_CLOSED;
   return isCalendarDate(row.followUp) ? null : DATE_UNKNOWN;
@@ -244,7 +250,7 @@ export async function undoChange(
   if (undo.stage !== row.stage && !isStageKey(undo.stage)) {
     return { ok: false, error: STAGE_UNKNOWN };
   }
-  const error = stateError(undo);
+  const error = stateError(undo, row);
   if (error) return { ok: false, error };
   return (await saveContact({ ...undo, id }))
     ? { ok: true }
