@@ -29,10 +29,12 @@ description: Gérer le backlog dans GitHub Issues avec gh. Utiliser quand l'util
 
 ## Créer
 
-Écrire le corps dans un fichier temporaire hors du repo, puis :
+Passer le corps par l'entrée standard, sans fichier temporaire :
 
 ```bash
-gh issue create --title "<titre>" --label <label> --body-file <fichier>
+gh issue create --title "<titre>" --label <label> --body-file - <<'EOF'
+<corps>
+EOF
 ```
 
 Créer les issues une par une. S'arrêter à la première erreur et dire lesquelles existent déjà.
