@@ -10,6 +10,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { ReconnectLink } from "@/app/reconnect-link";
+import { EXPIRED_TEXT, isSessionExpired } from "@/app/session-expired";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { UndoResult } from "@/services/contacts";
@@ -18,6 +20,10 @@ const NOTICE_MS = 10_000;
 
 export const NOT_SAVED =
   "Le changement n'a pas été enregistré. Réessaie dans un instant.";
+
+/** Message à afficher quand une action échoue. */
+export const failureText = (error: unknown) =>
+  isSessionExpired(error) ? EXPIRED_TEXT : NOT_SAVED;
 
 type Message = {
   text: string;
@@ -46,7 +52,8 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   const notices = useMemo(() => ({ notify: setMessage, setContainer }), []);
 
   useEffect(() => {
-    if (!message) return;
+    // Une session expirée reste affichée, le temps de se reconnecter.
+    if (!message || message.text === EXPIRED_TEXT) return;
     const timer = setTimeout(() => setMessage(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [message]);
@@ -54,9 +61,9 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   function runUndo(undo: () => Promise<UndoResult>) {
     setMessage(null);
     startTransition(async () => {
-      const result = await undo().catch(() => ({
+      const result = await undo().catch((error) => ({
         ok: false as const,
-        error: NOT_SAVED,
+        error: failureText(error),
       }));
       if (!result.ok) setMessage({ text: result.error });
     });
@@ -68,10 +75,12 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       // Caché pendant un glisser : la cible « perdu » prend sa place.
       className="pointer-events-none fixed inset-x-3 bottom-24 z-60 *:pointer-events-auto md:bottom-6 [body:has([data-lost-target])_&]:invisible"
       action={
-        undo && (
+        undo ? (
           <Button variant="secondary" onClick={() => runUndo(undo)}>
             Annuler
           </Button>
+        ) : (
+          message?.text === EXPIRED_TEXT && <ReconnectLink />
         )
       }
     >

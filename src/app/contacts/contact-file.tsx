@@ -18,9 +18,10 @@ import {
   updateContactAction,
 } from "@/app/actions";
 import { FollowUpPicker } from "@/app/follow-up-picker";
-import { NOT_SAVED, useNotices } from "@/app/notice-provider";
+import { failureText, useNotices } from "@/app/notice-provider";
 import { usePanel } from "@/app/panel-sheet";
 import { ReachLinks } from "@/app/reach-links";
+import { isSessionExpired } from "@/app/session-expired";
 import { FollowUpBadge } from "@/components/follow-up-badge";
 import { StageDot } from "@/components/stage-dot";
 import { TextField } from "@/components/text-field";
@@ -77,10 +78,11 @@ function File({ contact, today, dates }: ContactFileProps) {
     act: (version: number) => Promise<ChangeResult>,
   ): Promise<string | undefined> {
     const result = queue.current.then(async () => {
-      const outcome = await act(version.current).catch(() => ({
-        ok: false as const,
-        error: NOT_SAVED,
-      }));
+      const outcome = await act(version.current).catch((error) => {
+        // L'erreur s'affiche sous le champ : le message propose la reconnexion.
+        if (isSessionExpired(error)) notify({ text: failureText(error) });
+        return { ok: false as const, error: failureText(error) };
+      });
       if (!outcome.ok) return outcome.error;
       const { undo } = outcome;
       version.current = undo.version;
@@ -135,8 +137,8 @@ function File({ contact, today, dates }: ContactFileProps) {
           text: `${contact.name} : contact supprimé`,
           undo: removed ? () => restoreContactAction(removed) : undefined,
         });
-      } catch {
-        notify({ text: NOT_SAVED });
+      } catch (error) {
+        notify({ text: failureText(error) });
       }
     });
   }

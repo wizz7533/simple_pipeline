@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { SESSION_EXPIRED } from "@/app/session-expired";
 import {
   hasAccess,
   isClosed,
@@ -24,20 +25,20 @@ export function proxy(request: NextRequest): NextResponse {
     return NextResponse.next();
   }
 
+  // Une redirection ferait quitter l'écran, et perdre la saisie en cours.
+  if (request.method === "POST") {
+    return new NextResponse(SESSION_EXPIRED, {
+      status: 401,
+      headers: { "content-type": "text/plain" },
+    });
+  }
+
   // Paramètre interne de Next.js, pour les changements d'écran.
   searchParams.delete("_rsc");
   const query = searchParams.size > 0 ? `?${searchParams}` : "";
   const target = new URL(SIGN_IN_PATH, request.url);
   if (pathname + query !== "/") {
     target.searchParams.set("retour", pathname + query);
-  }
-  // Une action ne suit pas une redirection ordinaire : Next.js lit cet en-tête,
-  // non documenté. S'il changeait, l'action resterait refusée, avec une erreur.
-  if (request.method === "POST") {
-    return new NextResponse(null, {
-      status: 303,
-      headers: { "x-action-redirect": `${target.pathname}${target.search};push` },
-    });
   }
   return NextResponse.redirect(target);
 }

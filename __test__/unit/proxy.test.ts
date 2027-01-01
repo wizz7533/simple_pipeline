@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { SESSION_EXPIRED } from "@/app/session-expired";
 import { proxy } from "@/proxy";
 import { openSession, SESSION_COOKIE } from "@/services/session";
 
@@ -39,12 +40,13 @@ test.each([
   expect(response.headers.get("location")).toBe(`https://app.example${target}`);
 });
 
-test("sans session, un envoi n'atteint pas la page", () => {
+test("sans session, un envoi est refusé sans quitter la page", async () => {
   const response = visit("/contacts/3", undefined, "POST");
   expect(passes(response)).toBe(false);
-  expect(response.headers.get("x-action-redirect")).toBe(
-    "/connexion?retour=%2Fcontacts%2F3;push",
-  );
+  expect(response.status).toBe(401);
+  // Next.js ne transmet le texte que pour ce type exact.
+  expect(response.headers.get("content-type")).toBe("text/plain");
+  expect(await response.text()).toBe(SESSION_EXPIRED);
 });
 
 test("la page de connexion reste ouverte", () => {

@@ -13,6 +13,7 @@ import { completeFollowUpAction, undoChangeAction } from "@/app/actions";
 import { FollowUpPicker } from "@/app/follow-up-picker";
 import { useNotices } from "@/app/notice-provider";
 import { ReachLinks } from "@/app/reach-links";
+import { refuseIfExpired } from "@/app/session-expired";
 import { ContactCard } from "@/components/contact-card";
 import { Button } from "@/components/ui/button";
 import type { Contact } from "@/services/contacts";
@@ -49,7 +50,7 @@ export function TodayList({ late, due, today, dates, empty }: TodayListProps) {
         contact.id,
         contact.version,
         next,
-      );
+      ).catch(refuseIfExpired);
       if (!result.ok) return notify({ text: result.error });
       setAsking(null);
       notify({
