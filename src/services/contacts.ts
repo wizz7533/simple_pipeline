@@ -38,7 +38,7 @@ export type ContactInput = {
 
 /** Un message par champ refusé. */
 export type ContactErrors = Partial<
-  Record<"name" | "email" | "followUp", string>
+  Record<"name" | "company" | "email" | "phone" | "followUp", string>
 >;
 
 export type AddContactResult =
@@ -79,6 +79,33 @@ const MAX_COUNT = 1_000_000_000;
 const EMAIL =
   /^[^\s@.,;<>]+(\.[^\s@.,;<>]+)*@[^\s@.,;<>]+(\.[^\s@.,;<>]+)+$/;
 
+/** Longueurs maximales. 254 est celle d'une adresse email. */
+const LIMITS = [
+  { field: "name", max: 200, tooLong: "Le nom est trop long" },
+  { field: "company", max: 200, tooLong: "L'entreprise est trop longue" },
+  { field: "email", max: 254, tooLong: "L'email est trop long" },
+  { field: "phone", max: 30, tooLong: "Le téléphone est trop long" },
+] as const;
+
+type Details = Pick<ContactRow, (typeof LIMITS)[number]["field"]>;
+
+/** Une valeur refusée mais déjà en base (`current`) ne bloque pas le reste. */
+function detailErrors(details: Details, current?: Details): ContactErrors {
+  const errors: ContactErrors = {};
+  for (const { field, max, tooLong } of LIMITS) {
+    const value = details[field];
+    if (value && value !== current?.[field] && value.length > max) {
+      errors[field] = `${tooLong} : ${max} caractères au plus.`;
+    }
+  }
+  const { name, email } = details;
+  if (!name.trim()) errors.name = NAME_REQUIRED;
+  if (email && email !== current?.email && !EMAIL.test(email)) {
+    errors.email ??= EMAIL_INVALID;
+  }
+  return errors;
+}
+
 function toContact(row: ContactRow): Contact {
   // Une étape inconnue ne doit pas empêcher d'afficher les autres contacts.
   return { ...row, stage: isStageKey(row.stage) ? row.stage : null };
@@ -97,22 +124,21 @@ function followUpError(date: string): string | undefined {
 export async function addContact(
   input: Pick<ContactInput, "name" | "company"> & Partial<ContactInput>,
 ): Promise<AddContactResult> {
-  const name = input.name.trim();
-  const email = optional(input.email ?? "");
+  const details = {
+    name: input.name.trim(),
+    company: optional(input.company),
+    email: optional(input.email ?? ""),
+    phone: optional(input.phone ?? ""),
+  };
   const followUp = optional(input.followUp ?? "");
 
-  const errors: ContactErrors = {};
-  if (!name) errors.name = NAME_REQUIRED;
-  if (email && !EMAIL.test(email)) errors.email = EMAIL_INVALID;
+  const errors = detailErrors(details);
   const dateError = followUp && followUpError(followUp);
   if (dateError) errors.followUp = dateError;
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   await insertContact({
-    name,
-    company: optional(input.company),
-    email,
-    phone: optional(input.phone ?? ""),
+    ...details,
     stage: STAGES[0].key,
     followUp,
   });
@@ -147,17 +173,11 @@ export async function updateContact(
   }
 
   const next = { ...row };
-  const errors: ContactErrors = {};
-  if (input.name !== undefined) {
-    next.name = input.name.trim();
-    if (!next.name) errors.name = NAME_REQUIRED;
-  }
+  if (input.name !== undefined) next.name = input.name.trim();
   if (input.company !== undefined) next.company = optional(input.company);
   if (input.phone !== undefined) next.phone = optional(input.phone);
-  if (input.email !== undefined) {
-    next.email = optional(input.email);
-    if (next.email && !EMAIL.test(next.email)) errors.email = EMAIL_INVALID;
-  }
+  if (input.email !== undefined) next.email = optional(input.email);
+  const errors = detailErrors(next, row);
   if (input.followUp !== undefined) {
     next.followUp = optional(input.followUp);
     // Une relance en retard mais inchangée ne bloque pas le reste de la fiche.
@@ -206,14 +226,12 @@ function isCount(value: number): boolean {
 }
 
 /**
- * Un état rendu par le navigateur se vérifie avant d'être écrit. Un email déjà
- * mal formé en base (`current`) n'empêche pas d'annuler le reste.
+ * Un état rendu par le navigateur se vérifie avant d'être écrit. `current` est
+ * le contact en base, s'il existe encore.
  */
 function stateError(row: ContactRow, current?: ContactRow): string | null {
-  if (!row.name.trim()) return NAME_REQUIRED;
-  if (row.email && row.email !== current?.email && !EMAIL.test(row.email)) {
-    return EMAIL_INVALID;
-  }
+  const [error] = Object.values(detailErrors(row, current));
+  if (error) return error;
   if (!row.followUp) return null;
   if (!isOpen(toContact(row))) return FOLLOW_UP_CLOSED;
   return isCalendarDate(row.followUp) ? null : DATE_UNKNOWN;

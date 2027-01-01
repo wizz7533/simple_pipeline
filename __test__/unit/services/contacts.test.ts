@@ -928,3 +928,98 @@ test("un contact supprimé à une étape déjà inconnue en base n'est pas remis
   });
   expect(await service.getContacts()).toEqual([]);
 });
+
+/** Un email valide de `length` caractères. */
+const emailOf = (length: number) =>
+  `${"a".repeat(length - "@example.com".length)}@example.com`;
+
+const longest = {
+  name: "n".repeat(200),
+  company: "e".repeat(200),
+  email: emailOf(254),
+  phone: "0".repeat(30),
+};
+
+const tooLong = [
+  {
+    field: "name",
+    value: "n".repeat(201),
+    error: "Le nom est trop long : 200 caractères au plus.",
+  },
+  {
+    field: "company",
+    value: "e".repeat(201),
+    error: "L'entreprise est trop longue : 200 caractères au plus.",
+  },
+  {
+    field: "email",
+    value: emailOf(255),
+    error: "L'email est trop long : 254 caractères au plus.",
+  },
+  {
+    field: "phone",
+    value: "0".repeat(31),
+    error: "Le téléphone est trop long : 30 caractères au plus.",
+  },
+];
+
+test("des champs à la longueur maximale sont acceptés partout", async () => {
+  expect(await service.addContact(longest)).toEqual({ ok: true });
+  const [{ id }] = await service.getContacts();
+  expect(await camille(id)).toMatchObject(longest);
+
+  const changed = await update(id, fiche);
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await update(id, longest)).toMatchObject({ ok: true });
+  const removed = (await service.removeContact(id))!;
+  expect(await service.restoreContact(removed)).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject(longest);
+});
+
+test.each(tooLong)(
+  "un champ trop long est refusé partout : $field",
+  async ({ field, value, error }) => {
+    const input = { ...fiche, [field]: value };
+    expect(await service.addContact(input)).toEqual({
+      ok: false,
+      errors: { [field]: error },
+    });
+    expect(await service.getContacts()).toEqual([]);
+
+    const contact = await addPlanned("2026-12-28");
+    const { id } = contact;
+    expect(await update(id, { [field]: value })).toEqual({
+      ok: false,
+      errors: { [field]: error },
+    });
+    expect(
+      await service.undoChange(id, {
+        ...contact,
+        stage: "meeting",
+        [field]: value,
+      }),
+    ).toEqual({ ok: false, error });
+    expect(await camille(id)).toEqual(contact);
+
+    const removed = (await service.removeContact(id))!;
+    expect(
+      await service.restoreContact({ ...removed, [field]: value }),
+    ).toEqual({ ok: false, error });
+    expect(await service.getContacts()).toEqual([]);
+  },
+);
+
+test("un ancien champ trop long, inchangé, n'empêche pas de modifier ni d'annuler le reste", async () => {
+  const id = await addCamille();
+  const { getDatabase } = await import("@/data/client");
+  await getDatabase().execute({
+    sql: "update contacts set company = ? where id = ?",
+    args: ["e".repeat(201), id],
+  });
+  const before = await camille(id);
+  const changed = await update(id, { name: "Alix" });
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await camille(id)).toEqual({ ...before, version: 3 });
+});

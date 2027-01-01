@@ -62,6 +62,11 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
     initialState,
   );
 
+  // Le premier champ refusé, ou le nom à l'ouverture.
+  const focused = errors
+    ? (["name", "company", "email", "phone"] as const).find((f) => errors[f])
+    : "name";
+
   return (
     <form key={attempt} action={action} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -71,7 +76,7 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
           label="Nom"
           defaultValue={values.name}
           error={errors?.name}
-          autoFocus={!errors || Boolean(errors.name)}
+          autoFocus={focused === "name"}
           aria-required
         />
         <TextField
@@ -79,6 +84,8 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
           name="company"
           label="Entreprise (facultatif)"
           defaultValue={values.company}
+          error={errors?.company}
+          autoFocus={focused === "company"}
         />
         <TextField
           id={`${id}-email`}
@@ -87,7 +94,7 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
           inputMode="email"
           defaultValue={values.email}
           error={errors?.email}
-          autoFocus={Boolean(errors?.email && !errors.name)}
+          autoFocus={focused === "email"}
         />
         <TextField
           id={`${id}-phone`}
@@ -96,6 +103,8 @@ function NewContactForm({ onAdded }: { onAdded: (name: string) => void }) {
           type="tel"
           className="tabular-nums"
           defaultValue={values.phone}
+          error={errors?.phone}
+          autoFocus={focused === "phone"}
         />
       </div>
       <TextField

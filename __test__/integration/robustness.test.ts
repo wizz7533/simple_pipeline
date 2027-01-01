@@ -163,3 +163,25 @@ test("une étape inconnue en base s'affiche et se corrige dans la fiche", async 
   await page.getByText("Camille Exemple : Rendez-vous").waitFor();
   expect(await getContact(String(id))).toMatchObject({ stage: "meeting" });
 });
+
+test("une entreprise et un téléphone trop longs affichent leur erreur, à l'ajout et dans la fiche", async () => {
+  const company = "L'entreprise est trop longue : 200 caractères au plus.";
+  const phone = "Le téléphone est trop long : 30 caractères au plus.";
+
+  await page.goto(`${app!.url}/contacts`);
+  await button("Nouveau contact").click();
+  await page.getByLabel("Nom", { exact: true }).fill("Sacha Exemple");
+  await page.getByLabel("Entreprise (facultatif)").fill("e".repeat(201));
+  await page.getByLabel("Téléphone (facultatif)").fill("0".repeat(31));
+  await button("Ajouter").click();
+  await page.getByText(company).waitFor();
+  await page.getByText(phone).waitFor();
+  expect(await getContacts()).toHaveLength(1);
+
+  await page.goto(`${app!.url}/contacts/${id}`);
+  const field = page.getByLabel("Téléphone", { exact: true });
+  await field.fill("0".repeat(31));
+  await field.press("Enter");
+  await page.getByText(phone).waitFor();
+  expect(await getContact(String(id))).toMatchObject({ phone: null });
+});
