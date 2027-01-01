@@ -98,8 +98,9 @@ function File({ contact, today, dates }: ContactFileProps) {
     save(text, async (current) => {
       const result = await updateContactAction(contact.id, current, input);
       if (result.ok) return result;
-      const { form, name, email, followUp } = result.errors;
-      return { ok: false, error: form ?? name ?? email ?? followUp ?? "" };
+      // Un seul champ est envoyé à la fois : il n'y a qu'une erreur.
+      const [error = ""] = Object.values(result.errors);
+      return { ok: false, error };
     });
 
   function move(to: Place, text: string) {

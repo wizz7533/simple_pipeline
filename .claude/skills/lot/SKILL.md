@@ -1,6 +1,6 @@
 ---
 name: lot
-description: Traiter un lot de lots.md selon le process du projet : plan validé, TDD, preuves, puis proposition de PR. Utiliser quand l'utilisateur tape « /lot N » ou demande de traiter un lot.
+description: "Traiter un lot de LOTS.md selon le process du projet : plan validé, TDD, preuves, puis proposition de PR. Utiliser quand l'utilisateur tape « /lot N » ou demande de traiter un lot."
 ---
 
 ## lot - Notre façon de développer un lot.
@@ -28,14 +28,15 @@ Exécute le plan en TDD, sur dev.
 - Ecris d'abord les tests. Ils couvrent les trois couches : service, présentation, données.
 - Lance `pnpm test`: ils échouent. Garde cette sortie rouge.
 - Ecrit le code, couche par couche, jusqu'à que `pnpm test` passe.
-- un seul commit pour le lot : `feat(lot-$ARGUMENTS): <titre du lot>`.
 
-## Vérifier
-Montre moi tes preuves:
-- `pnpm test` passe en entier.
+## Vérifier, puis commiter
+Avant le commit, montre moi tes preuves:
+- `pnpm lint`, `pnpm test`, `pnpm build` et `pnpm test:integration` passent en entier.
 - Chaque critère a son test.
 - La sortie rouge a été vue avant le code.
 - Les règles de .claude/rules/ sont respectées.
+
+Ensuite, un seul commit pour le lot : `feat(lot-$ARGUMENTS): <titre du lot>`.
 
 ## Ouvrir la PR
 - Une fois tous les tests verts, ouvre la PR de dev vers main ( `gh pr create`) et donne moi le lien.

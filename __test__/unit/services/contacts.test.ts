@@ -204,6 +204,9 @@ test.each([
   "camille@.example.com",
   "camille@example.com.",
   "camille@example.com,",
+  "camille@example.com;",
+  "<camille@example.com",
+  "camille@example.com>",
   "camille..a@example.com",
   ".camille@example.com",
 ])(
@@ -772,6 +775,32 @@ test.each([
   expect(await service.getContact(String(contact.id))).toEqual(contact);
 });
 
+test("annuler vers un email mal formé est refusé", async () => {
+  const contact = await addPlanned("2026-12-28");
+  expect(
+    await service.undoChange(contact.id, {
+      ...contact,
+      stage: "meeting",
+      email: "pas un email",
+    }),
+  ).toEqual({ ok: false, error: "L'email n'est pas valide." });
+  expect(await service.getContact(String(contact.id))).toEqual(contact);
+});
+
+test("un ancien email mal formé, inchangé, n'empêche pas d'annuler le reste", async () => {
+  const id = await addCamille();
+  const { getDatabase } = await import("@/data/client");
+  await getDatabase().execute({
+    sql: "update contacts set email = 'pas un email' where id = ?",
+    args: [id],
+  });
+  const before = await camille(id);
+  const changed = await update(id, { name: "Alix" });
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await camille(id)).toEqual({ ...before, version: 3 });
+});
+
 test("annuler une relance faite la rend à sa date, même en retard", async () => {
   const id = await addWithFollowUp("Camille", "2026-12-20");
   const done = await complete(id, "2026-12-30");
@@ -866,6 +895,17 @@ test.each([
   { name: " " },
   { lost: true, followUp: "2026-12-28" },
   { followUp: "2026-02-30" },
+  { email: "pas un email" },
+  { stage: "nimporte" },
+  { createdAt: "" },
+  { createdAt: "hier" },
+  { createdAt: "2026-02-30 10:00:00" },
+  { createdAt: "2026-12-23 25:00:00" },
+  { createdAt: `2026-12-23 10:00:00${" ".repeat(1000)}` },
+  ...[0, -1, 1.5, NaN, 2 ** 53 - 1, 2 ** 53].flatMap((number) => [
+    { id: number },
+    { version: number },
+  ]),
 ])("remettre un contact impossible est refusé : %o", async (changes) => {
   const { id } = await addPlanned("2026-12-28");
   const removed = (await service.removeContact(id))!;
@@ -873,4 +913,118 @@ test.each([
     await service.restoreContact({ ...removed, ...changes }),
   ).toMatchObject({ ok: false });
   expect(await service.getContacts()).toEqual([]);
+});
+
+test("remettre un contact sous un identifiant jamais attribué est refusé", async () => {
+  const { id } = await addPlanned("2026-12-28");
+  const removed = (await service.removeContact(id))!;
+  expect(
+    await service.restoreContact({ ...removed, id: id + 1 }),
+  ).toMatchObject({ ok: false });
+  expect(await service.getContacts()).toEqual([]);
+});
+
+// Une fois le contact supprimé, rien ne prouve que cette étape venait de la base.
+test("un contact supprimé à une étape déjà inconnue en base n'est pas remis", async () => {
+  const removed = (await service.removeContact(await addWithUnknownStage()))!;
+  expect(await service.restoreContact(removed)).toEqual({
+    ok: false,
+    error: "Cette étape n'existe pas.",
+  });
+  expect(await service.getContacts()).toEqual([]);
+});
+
+/** Un email valide de `length` caractères. */
+const emailOf = (length: number) =>
+  `${"a".repeat(length - "@example.com".length)}@example.com`;
+
+const longest = {
+  name: "n".repeat(200),
+  company: "e".repeat(200),
+  email: emailOf(254),
+  phone: "0".repeat(30),
+};
+
+const tooLong = [
+  {
+    field: "name",
+    value: "n".repeat(201),
+    error: "Le nom est trop long : 200 caractères au plus.",
+  },
+  {
+    field: "company",
+    value: "e".repeat(201),
+    error: "L'entreprise est trop longue : 200 caractères au plus.",
+  },
+  {
+    field: "email",
+    value: emailOf(255),
+    error: "L'email est trop long : 254 caractères au plus.",
+  },
+  {
+    field: "phone",
+    value: "0".repeat(31),
+    error: "Le téléphone est trop long : 30 caractères au plus.",
+  },
+];
+
+test("des champs à la longueur maximale sont acceptés partout", async () => {
+  expect(await service.addContact(longest)).toEqual({ ok: true });
+  const [{ id }] = await service.getContacts();
+  expect(await camille(id)).toMatchObject(longest);
+
+  const changed = await update(id, fiche);
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await update(id, longest)).toMatchObject({ ok: true });
+  const removed = (await service.removeContact(id))!;
+  expect(await service.restoreContact(removed)).toEqual({ ok: true });
+  expect(await camille(id)).toMatchObject(longest);
+});
+
+test.each(tooLong)(
+  "un champ trop long est refusé partout : $field",
+  async ({ field, value, error }) => {
+    const input = { ...fiche, [field]: value };
+    expect(await service.addContact(input)).toEqual({
+      ok: false,
+      errors: { [field]: error },
+    });
+    expect(await service.getContacts()).toEqual([]);
+
+    const contact = await addPlanned("2026-12-28");
+    const { id } = contact;
+    expect(await update(id, { [field]: value })).toEqual({
+      ok: false,
+      errors: { [field]: error },
+    });
+    expect(
+      await service.undoChange(id, {
+        ...contact,
+        stage: "meeting",
+        [field]: value,
+      }),
+    ).toEqual({ ok: false, error });
+    expect(await camille(id)).toEqual(contact);
+
+    const removed = (await service.removeContact(id))!;
+    expect(
+      await service.restoreContact({ ...removed, [field]: value }),
+    ).toEqual({ ok: false, error });
+    expect(await service.getContacts()).toEqual([]);
+  },
+);
+
+test("un ancien champ trop long, inchangé, n'empêche pas de modifier ni d'annuler le reste", async () => {
+  const id = await addCamille();
+  const { getDatabase } = await import("@/data/client");
+  await getDatabase().execute({
+    sql: "update contacts set company = ? where id = ?",
+    args: ["e".repeat(201), id],
+  });
+  const before = await camille(id);
+  const changed = await update(id, { name: "Alix" });
+  if (!changed.ok) throw new Error("refusé");
+  expect(await service.undoChange(id, changed.undo)).toEqual({ ok: true });
+  expect(await camille(id)).toEqual({ ...before, version: 3 });
 });

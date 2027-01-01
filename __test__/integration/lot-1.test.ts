@@ -87,6 +87,12 @@ test("annuler la suppression garde le contact", async () => {
   await addContact({ name: "Camille Exemple", company: "" });
   await page.goto(`${app!.url}/contacts`);
   await remove();
+  // « Annuler » apparaît avant que la liste change : sans cette attente, l'ancienne
+  // liste passerait pour le retour du contact. Le panneau ouvert la masque sans la
+  // retirer, d'où `includeHidden`.
+  await page
+    .getByRole("article", { includeHidden: true })
+    .waitFor({ state: "detached" });
   await button("Annuler").click();
   await names().getByText("Camille Exemple").waitFor();
 

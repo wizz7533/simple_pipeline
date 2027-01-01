@@ -310,3 +310,14 @@ test("remettre un contact n'écrase pas celui qui a son identifiant", async () =
   ).toBe(false);
   expect(await findContact(1, database)).toEqual(contact);
 });
+
+test("remettre un contact sous un identifiant jamais attribué n'écrit rien", async () => {
+  await insertContact(
+    { name: "Camille", company: null, stage: "to_contact" },
+    database,
+  );
+  const removed = (await deleteContact(1, database))!;
+  expect(await restoreContact({ ...removed, id: 2 }, database)).toBe(false);
+  expect(await listContacts(database)).toEqual([]);
+  expect(await restoreContact(removed, database)).toBe(true);
+});

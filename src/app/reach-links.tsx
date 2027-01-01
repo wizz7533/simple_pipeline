@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Mail, Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { Contact } from "@/services/contacts";
+import { mailtoLink } from "@/services/links";
 
 type ReachLinksProps = {
   contact: Pick<Contact, "name" | "phone" | "email">;
@@ -35,7 +36,7 @@ export function ReachLinks({
       )}
       {email && (
         <a
-          href={`mailto:${email}`}
+          href={mailtoLink(email)}
           aria-label={`Écrire à ${name}`}
           title={email}
           className={style}

@@ -38,7 +38,7 @@ export type ContactInput = {
 
 /** Un message par champ refusé. */
 export type ContactErrors = Partial<
-  Record<"name" | "email" | "followUp", string>
+  Record<"name" | "company" | "email" | "phone" | "followUp", string>
 >;
 
 export type AddContactResult =
@@ -64,16 +64,47 @@ const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
 const CONTACT_CHANGED =
   "Ce contact a été modifié entre-temps : rien n'a été changé. Vérifie sa fiche, puis recommence.";
+const NOT_RESTORABLE = "Ce contact ne peut pas être remis.";
 const STAGE_UNKNOWN = "Cette étape n'existe pas.";
 const EMAIL_INVALID = "L'email n'est pas valide.";
 const DATE_UNKNOWN = "Cette date n'existe pas.";
 const DATE_PAST = "La date de relance est déjà passée.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
 
-// Contrôle de forme seulement : un seul @, un point dans le domaine, et aucun
-// point en trop au début, à la fin ou doublé.
+// Très au-dessus de l'usage réel, et loin de 2^53 : au-delà, la base ne se lit plus.
+const MAX_COUNT = 1_000_000_000;
+
+// Contrôle de forme seulement : un seul @, un point dans le domaine, aucun
+// point en trop au début, à la fin ou doublé, et ni espace, ni , ; < ou >.
 const EMAIL =
   /^[^\s@.,;<>]+(\.[^\s@.,;<>]+)*@[^\s@.,;<>]+(\.[^\s@.,;<>]+)+$/;
+
+/** Longueurs maximales. 254 est celle d'une adresse email. */
+const LIMITS = [
+  { field: "name", max: 200, tooLong: "Le nom est trop long" },
+  { field: "company", max: 200, tooLong: "L'entreprise est trop longue" },
+  { field: "email", max: 254, tooLong: "L'email est trop long" },
+  { field: "phone", max: 30, tooLong: "Le téléphone est trop long" },
+] as const;
+
+type Details = Pick<ContactRow, (typeof LIMITS)[number]["field"]>;
+
+/** Une valeur refusée mais déjà en base (`current`) ne bloque pas le reste. */
+function detailErrors(details: Details, current?: Details): ContactErrors {
+  const errors: ContactErrors = {};
+  for (const { field, max, tooLong } of LIMITS) {
+    const value = details[field];
+    if (value && value !== current?.[field] && value.length > max) {
+      errors[field] = `${tooLong} : ${max} caractères au plus.`;
+    }
+  }
+  const { name, email } = details;
+  if (!name.trim()) errors.name = NAME_REQUIRED;
+  if (email && email !== current?.email && !EMAIL.test(email)) {
+    errors.email ??= EMAIL_INVALID;
+  }
+  return errors;
+}
 
 function toContact(row: ContactRow): Contact {
   // Une étape inconnue ne doit pas empêcher d'afficher les autres contacts.
@@ -93,22 +124,21 @@ function followUpError(date: string): string | undefined {
 export async function addContact(
   input: Pick<ContactInput, "name" | "company"> & Partial<ContactInput>,
 ): Promise<AddContactResult> {
-  const name = input.name.trim();
-  const email = optional(input.email ?? "");
+  const details = {
+    name: input.name.trim(),
+    company: optional(input.company),
+    email: optional(input.email ?? ""),
+    phone: optional(input.phone ?? ""),
+  };
   const followUp = optional(input.followUp ?? "");
 
-  const errors: ContactErrors = {};
-  if (!name) errors.name = NAME_REQUIRED;
-  if (email && !EMAIL.test(email)) errors.email = EMAIL_INVALID;
+  const errors = detailErrors(details);
   const dateError = followUp && followUpError(followUp);
   if (dateError) errors.followUp = dateError;
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   await insertContact({
-    name,
-    company: optional(input.company),
-    email,
-    phone: optional(input.phone ?? ""),
+    ...details,
     stage: STAGES[0].key,
     followUp,
   });
@@ -143,17 +173,11 @@ export async function updateContact(
   }
 
   const next = { ...row };
-  const errors: ContactErrors = {};
-  if (input.name !== undefined) {
-    next.name = input.name.trim();
-    if (!next.name) errors.name = NAME_REQUIRED;
-  }
+  if (input.name !== undefined) next.name = input.name.trim();
   if (input.company !== undefined) next.company = optional(input.company);
   if (input.phone !== undefined) next.phone = optional(input.phone);
-  if (input.email !== undefined) {
-    next.email = optional(input.email);
-    if (next.email && !EMAIL.test(next.email)) errors.email = EMAIL_INVALID;
-  }
+  if (input.email !== undefined) next.email = optional(input.email);
+  const errors = detailErrors(next, row);
   if (input.followUp !== undefined) {
     next.followUp = optional(input.followUp);
     // Une relance en retard mais inchangée ne bloque pas le reste de la fiche.
@@ -183,18 +207,42 @@ export async function removeContact(
 export async function restoreContact(
   contact: RemovedContact,
 ): Promise<UndoResult> {
+  if (
+    !isCount(contact.id) ||
+    !isCount(contact.version) ||
+    !isTimestamp(contact.createdAt)
+  ) {
+    return { ok: false, error: NOT_RESTORABLE };
+  }
+  // Même déjà inconnue en base : une fois le contact supprimé, rien ne le prouve.
+  if (!isStageKey(contact.stage)) return { ok: false, error: STAGE_UNKNOWN };
   const error = stateError(contact);
   if (error) return { ok: false, error };
   // Une fiche restée ouverte ailleurs sera refusée.
   const version = contact.version + 1;
   return (await insertRemovedContact({ ...contact, version }))
     ? { ok: true }
-    : { ok: false, error: "Ce contact existe déjà." };
+    : { ok: false, error: NOT_RESTORABLE };
 }
 
-/** Un état rendu par le navigateur se vérifie avant d'être écrit. */
-function stateError(row: ContactRow): string | null {
-  if (!row.name.trim()) return NAME_REQUIRED;
+function isCount(value: number): boolean {
+  return Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
+}
+
+/** AAAA-MM-JJ HH:MM:SS, le format de la base. */
+function isTimestamp(value: string): boolean {
+  const [, date] =
+    /^(.{10}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.exec(value) ?? [];
+  return date !== undefined && isCalendarDate(date);
+}
+
+/**
+ * Un état rendu par le navigateur se vérifie avant d'être écrit. `current` est
+ * le contact en base, s'il existe encore.
+ */
+function stateError(row: ContactRow, current?: ContactRow): string | null {
+  const [error] = Object.values(detailErrors(row, current));
+  if (error) return error;
   if (!row.followUp) return null;
   if (!isOpen(toContact(row))) return FOLLOW_UP_CLOSED;
   return isCalendarDate(row.followUp) ? null : DATE_UNKNOWN;
@@ -244,7 +292,7 @@ export async function undoChange(
   if (undo.stage !== row.stage && !isStageKey(undo.stage)) {
     return { ok: false, error: STAGE_UNKNOWN };
   }
-  const error = stateError(undo);
+  const error = stateError(undo, row);
   if (error) return { ok: false, error };
   return (await saveContact({ ...undo, id }))
     ? { ok: true }
