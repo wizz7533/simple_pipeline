@@ -137,7 +137,11 @@ export async function deleteContact(
   return { ...toContact(rows[0]), createdAt: String(rows[0].created_at) };
 }
 
-/** Remet le contact avec son identifiant. Renvoie `false` si cet identifiant est déjà pris. */
+/**
+ * Remet le contact avec son identifiant. Renvoie `false` si cet identifiant est
+ * déjà pris, ou n'a jamais été attribué : un identifiant trop grand décalerait
+ * tous les suivants.
+ */
 export async function restoreContact(
   contact: RemovedContact,
   database: Client = getDatabase(),
@@ -145,7 +149,10 @@ export async function restoreContact(
   await ensureSchema(database);
   const { rowsAffected } = await database.execute({
     sql: `insert into contacts (${COLUMNS}, created_at)
-      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      select ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      where exists (
+        select 1 from sqlite_sequence where name = 'contacts' and seq >= ?
+      )
       on conflict (id) do nothing`,
     args: [
       contact.id,
@@ -158,6 +165,7 @@ export async function restoreContact(
       contact.followUp,
       contact.version,
       contact.createdAt,
+      contact.id,
     ],
   });
   return rowsAffected > 0;

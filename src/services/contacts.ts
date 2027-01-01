@@ -64,11 +64,15 @@ const NAME_REQUIRED = "Le nom est obligatoire.";
 const CONTACT_GONE = "Ce contact n'existe plus.";
 const CONTACT_CHANGED =
   "Ce contact a été modifié entre-temps : rien n'a été changé. Vérifie sa fiche, puis recommence.";
+const NOT_RESTORABLE = "Ce contact ne peut pas être remis.";
 const STAGE_UNKNOWN = "Cette étape n'existe pas.";
 const EMAIL_INVALID = "L'email n'est pas valide.";
 const DATE_UNKNOWN = "Cette date n'existe pas.";
 const DATE_PAST = "La date de relance est déjà passée.";
 const FOLLOW_UP_CLOSED = "Un contact signé ou perdu n'a pas de relance.";
+
+// Très au-dessus de l'usage réel, et loin de 2^53 : au-delà, la base ne se lit plus.
+const MAX_COUNT = 1_000_000_000;
 
 // Contrôle de forme seulement : un seul @, un point dans le domaine, aucun
 // point en trop au début, à la fin ou doublé, et ni espace, ni , ; < ou >.
@@ -183,13 +187,22 @@ export async function removeContact(
 export async function restoreContact(
   contact: RemovedContact,
 ): Promise<UndoResult> {
+  if (!isCount(contact.id) || !isCount(contact.version)) {
+    return { ok: false, error: NOT_RESTORABLE };
+  }
+  // Même déjà inconnue en base : une fois le contact supprimé, rien ne le prouve.
+  if (!isStageKey(contact.stage)) return { ok: false, error: STAGE_UNKNOWN };
   const error = stateError(contact);
   if (error) return { ok: false, error };
   // Une fiche restée ouverte ailleurs sera refusée.
   const version = contact.version + 1;
   return (await insertRemovedContact({ ...contact, version }))
     ? { ok: true }
-    : { ok: false, error: "Ce contact existe déjà." };
+    : { ok: false, error: NOT_RESTORABLE };
+}
+
+function isCount(value: number): boolean {
+  return Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
 }
 
 /**

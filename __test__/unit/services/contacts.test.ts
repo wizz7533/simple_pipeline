@@ -896,11 +896,35 @@ test.each([
   { lost: true, followUp: "2026-12-28" },
   { followUp: "2026-02-30" },
   { email: "pas un email" },
+  { stage: "nimporte" },
+  ...[0, -1, 1.5, NaN, 2 ** 53 - 1, 2 ** 53].flatMap((number) => [
+    { id: number },
+    { version: number },
+  ]),
 ])("remettre un contact impossible est refusé : %o", async (changes) => {
   const { id } = await addPlanned("2026-12-28");
   const removed = (await service.removeContact(id))!;
   expect(
     await service.restoreContact({ ...removed, ...changes }),
   ).toMatchObject({ ok: false });
+  expect(await service.getContacts()).toEqual([]);
+});
+
+test("remettre un contact sous un identifiant jamais attribué est refusé", async () => {
+  const { id } = await addPlanned("2026-12-28");
+  const removed = (await service.removeContact(id))!;
+  expect(
+    await service.restoreContact({ ...removed, id: id + 1 }),
+  ).toMatchObject({ ok: false });
+  expect(await service.getContacts()).toEqual([]);
+});
+
+// Une fois le contact supprimé, rien ne prouve que cette étape venait de la base.
+test("un contact supprimé à une étape déjà inconnue en base n'est pas remis", async () => {
+  const removed = (await service.removeContact(await addWithUnknownStage()))!;
+  expect(await service.restoreContact(removed)).toEqual({
+    ok: false,
+    error: "Cette étape n'existe pas.",
+  });
   expect(await service.getContacts()).toEqual([]);
 });
