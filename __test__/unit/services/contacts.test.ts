@@ -897,6 +897,11 @@ test.each([
   { followUp: "2026-02-30" },
   { email: "pas un email" },
   { stage: "nimporte" },
+  { createdAt: "" },
+  { createdAt: "hier" },
+  { createdAt: "2026-02-30 10:00:00" },
+  { createdAt: "2026-12-23 25:00:00" },
+  { createdAt: `2026-12-23 10:00:00${" ".repeat(1000)}` },
   ...[0, -1, 1.5, NaN, 2 ** 53 - 1, 2 ** 53].flatMap((number) => [
     { id: number },
     { version: number },

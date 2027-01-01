@@ -207,7 +207,11 @@ export async function removeContact(
 export async function restoreContact(
   contact: RemovedContact,
 ): Promise<UndoResult> {
-  if (!isCount(contact.id) || !isCount(contact.version)) {
+  if (
+    !isCount(contact.id) ||
+    !isCount(contact.version) ||
+    !isTimestamp(contact.createdAt)
+  ) {
     return { ok: false, error: NOT_RESTORABLE };
   }
   // Même déjà inconnue en base : une fois le contact supprimé, rien ne le prouve.
@@ -223,6 +227,13 @@ export async function restoreContact(
 
 function isCount(value: number): boolean {
   return Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
+}
+
+/** AAAA-MM-JJ HH:MM:SS, le format de la base. */
+function isTimestamp(value: string): boolean {
+  const [, date] =
+    /^(.{10}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.exec(value) ?? [];
+  return date !== undefined && isCalendarDate(date);
 }
 
 /**
