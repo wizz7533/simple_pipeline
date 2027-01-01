@@ -3,6 +3,7 @@
 import { useActionState, useId } from "react";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { signInAction } from "./actions";
 
 /** `retour` est la page demandée avant la connexion. */
@@ -14,9 +15,9 @@ export function SignInForm({ retour }: { retour: string }) {
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="retour" value={retour} />
+      <Input type="hidden" name="retour" value={retour} />
       {/* Pour les gestionnaires de mots de passe, qui cherchent un identifiant. */}
-      <input
+      <Input
         type="text"
         name="username"
         autoComplete="username"
